@@ -259,3 +259,12 @@ test('Backwards Surah range counts every Surah in it once',async()=>{
     assert.ok(r?.updates.every(u=>u.count===1),t);
   }
 });
+
+test('typed backwards range without تک: "Surah naas sa surah fatiha 10 bar"', async () => {
+  const { structured } = await import('../src/extraction.ts');
+  const r = structured('Surah naas sa surah fatiha 10 bar');
+  assert.equal(r?.intent, 'add');
+  assert.equal(r?.updates.length, 114);
+  assert.ok(r?.updates.every(u => u.count === 10));
+  assert.equal(structured('Surah mulk se pehle durood 10 bar')?.intent === 'add' && structured('Surah mulk se pehle durood 10 bar')?.updates.length === 114, false);
+});

@@ -30,6 +30,9 @@ const rangeQty='(?:\\s+('+countToken+')(?:\\s*'+rangeUnit+')?)?';
 const marker='(?:surah|surat|sorah|sorat|sura|sora|suray|surai|سور[ہۃةتۂے])\\s+';
 const markerPrefix=new RegExp('^'+marker,'iu');
 const romanUrduRange=new RegExp('^(.+?)\\s+(?:se|sa|say|سے)(?:\\s+(?:(?:le|lay|la|lai|ley)\\s+(?:kar|ker|kr|k|ke)|leke|lekar|laykar|لے\\s*(?:کر|کے)|لیکر))?\\s+(.+?)\\s+(?:tak|tk|تک)'+rangeQty+'$','iu');
+// Typed shorthand with no "تک": "Surah naas sa surah fatiha 10 bar". Needs
+// an explicit count + unit and two real Surah endpoints (checked below).
+const romanNoTak=new RegExp('^(.+?)\\s+(?:se|sa|say|سے)\\s+(.+?)\\s+('+countToken+')\\s*'+rangeUnit+'$','iu');
 const englishRange=new RegExp('^(?:from\\s+)?(.+?)\\s+(?:to|through|thru|till|until|تا)\\s+(.+?)'+rangeQty+'$','iu');
 const leadingRangeQty=new RegExp('^('+countToken+')\\s*'+rangeUnit+'\\s+(.+)$','iu');
 // Whole-message forms that are not a single item: all Surahs, or "the whole list".
@@ -73,7 +76,11 @@ export function parseSurahRange(input:string):RangeParse{
   let body=rangeBody(line);
   const leading=leadingRangeQty.exec(body);
   if(leading)body=leading[2];
-  const m=romanUrduRange.exec(body)||englishRange.exec(body);
+  let m=romanUrduRange.exec(body)||englishRange.exec(body);
+  if(!m){
+    const n=romanNoTak.exec(body);
+    if(n&&rangeEndpoint(n[1])&&rangeEndpoint(n[2])&&(markerPrefix.test(n[1])||markerPrefix.test(n[2])))m=n;
+  }
   if(!m)return null;
   const start=rangeEndpoint(m[1]),end=rangeEndpoint(m[2]);
   const marked=markerPrefix.test(m[1])||markerPrefix.test(m[2]);
