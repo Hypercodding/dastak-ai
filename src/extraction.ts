@@ -86,6 +86,41 @@ export function parseSurahRange(input:string):RangeParse{
   const updates=expandSurahRange(start,end,qty);
   return updates?{kind:'valid',report:{startId:start,endId:end,count:qty,explicitCount:!!leading||!!m[3],updates}}:{kind:'invalid'};
 }
+// Range wording only when a connector actually links Surah endpoints:
+// "X سے Y تک", "X to Y", "... الناس تک". A stray "سے", "to", "تا" or
+// "till now" next to one Surah name is ordinary speech, not a range.
+const fromWord='(?:se|sa|say|سے)',toWord='(?:to|through|thru|till|until|تا)',untilWord='(?:tak|tk|تک)';
+const notEndpoint=/^(?:now|today|abhi|ab|aaj|اب|ابھی|آج|یہاں|yahan|here|times?|bar|baar|بار|مرتبہ|دفعہ|\d+)$/iu;
+function endpointNear(words:string[]){
+  if(!words.length||notEndpoint.test(words[0]))return false;
+  if(markerPrefix.test(words.join(' ')))return true;
+  for(let n=Math.min(3,words.length);n>=1;n--){
+    if(rangeEndpoint(words.slice(0,n).join(' ')))return true;
+  }
+  return false;
+}
+function incompleteRange(input:string){
+  const line=input.replace(/[,،.۔:!؟?]+/gu,' ').replace(/\s+/gu,' ').trim();
+  if(new RegExp('(?:^|\\s)'+fromWord+'\\s+\\S+(?:\\s+\\S+){0,3}\\s+'+untilWord+'(?:\\s|$)','iu').test(line))return true;
+  const words=line.split(' ');
+  for(let i=0;i<words.length;i++){
+    const w=words[i];
+    if(new RegExp('^'+toWord+'$','iu').test(w)||new RegExp('^'+fromWord+'$','iu').test(w)){
+      if(i>0&&endpointNear(words.slice(i+1,i+4)))return true;
+      // Unfinished "سورہ بقرہ سے" with no amount anywhere: ask, never guess.
+      if(i>0&&i===words.length-1&&!/\d/u.test(line)&&rangeEndpoint(words.slice(Math.max(0,i-2),i).join(' ').replace(markerPrefix,'')))return true;
+    }
+    if(new RegExp('^'+untilWord+'$','iu').test(w)&&i>0){
+      // "... الناس تک" needs another Surah earlier in the line.
+      if(notEndpoint.test(words[i-1]))continue;
+      for(let n=1;n<=3&&n<=i;n++){
+        const earlier=words.slice(0,i-n);
+        if(rangeEndpoint(words.slice(i-n,i).join(' '))&&earlier.length&&(new RegExp(marker,'iu').test(earlier.join(' ')+' ')||[1,2,3].some(k=>k<=earlier.length&&rangeEndpoint(earlier.slice(-k).join(' ')))))return true;
+      }
+    }
+  }
+  return false;
+}
 export function looksLikeSurahRange(input:string):boolean{
   const line=normalizeSpokenNumbers(input);
   // Detect incomplete, contradictory or future/negative range wording
@@ -93,9 +128,9 @@ export function looksLikeSurahRange(input:string):boolean{
   if(parseSurahRange(line)!==null)return true;
   const segments=splitReportLines(line);
   if(segments.length>1&&segments.some(segment=>looksLikeSurahRange(segment)))return true;
-  if(new RegExp(marker,'iu').test(line)&&/(?:^|\s)(?:se|sa|say|سے|tak|tk|تک|to|through|thru|till|until|تا)(?:\s|$|[؟?۔])/iu.test(line))return true;
+  if(new RegExp(marker,'iu').test(line)&&incompleteRange(line))return true;
   const m=romanUrduRange.exec(rangeBody(line.trim()))||englishRange.exec(rangeBody(line.trim()));
-  return !!m&&[m[1],m[2]].some(endpoint=>bareDistinctive.has(rangeEndpoint(endpoint)||''));
+  return !!m&&!notEndpoint.test(m[2].trim().split(/\s+/u)[0]||'')&&[m[1],m[2]].some(endpoint=>bareDistinctive.has(rangeEndpoint(endpoint)||''));
 
 }
 function structuredRange(line:string):Extraction|null{

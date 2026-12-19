@@ -65,6 +65,8 @@ export function normalizeSpokenNumbers(text:string){
   let clean=digits(text.normalize('NFKC').replace(/[\u064b-\u065f\u0670\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu,''));
   clean=clean.replace(surahTeen,'$1 التین');
   clean=clean.replace(/(?<![\p{L}])(?:ٹائمز|ٹائم)(?![\p{L}])/gu,'times');
+  // Speech-to-text often writes spoken "two times" as "to times".
+  clean=clean.replace(/(?<![\p{L}])(?:to|too|tu)(?=\s+(?:times?|bar|baar|martaba|dafa|dafaa)(?![\p{L}]))/giu,'2');
   clean=clean.replace(joinedHundred,'$1 $2').replace(joinedUnit,'$1 $2');
   clean=clean.replace(fractionRe,(whole,word:string,n:string|undefined,scaleWord:string)=>{
     const kind=fractionWords[word.toLowerCase()]||fractionWords[word];

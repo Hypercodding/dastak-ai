@@ -237,3 +237,14 @@ test('PostgreSQL v1.1.13: voice answer after chat, supersede, reset with late re
     assert.ok(await body('deadletter:bad'));
   }finally{await store.pool.end();}
 });
+
+// 1.1.14: live voice notes got the "Surah range" reply for a single Surah.
+test('Single Surah voice wording with a stray connector is not a range; real ranges still are',async()=>{
+  const {looksLikeSurahRange,structured}=await import('../src/extraction.ts');
+  for(const t of ['Surah Mulk to times','Surah Ikhlas to bar','سورہ ملک سے پڑھی','سورۃ الکوثر ایک بار پڑھی تا','surah yaseen till now 1','سورہ یس اب تک ایک بار','میں نے سورہ ملک پڑھی ہے صبح سے'])
+    assert.equal(looksLikeSurahRange(t),false,t);
+  for(const t of ['سورۃ البقرہ سے سورۃ الناس تک 2 بار','سورہ فاتحہ سے الناس تک','Surah Fatiha to Surah Nas','surah mulk to nas','سورہ البقرہ الناس تک','سورہ بقرہ سے','surah 78 to 114'])
+    assert.equal(looksLikeSurahRange(t),true,t);
+  assert.deepEqual(structured('Surah Mulk to times')?.updates,[{id:'surah_067',count:2}]);
+  assert.deepEqual(structured('Surah Ikhlas to bar')?.updates,[{id:'surah_112',count:2}]);
+});
