@@ -24,7 +24,7 @@ const rawAzkar = [
 ['ayat_karima','آیت کریمہ=','380','ayat kareema|ayat karima|ayat e kareema|ayat e karima|ayate karima|ayate kareema|aayat e kareema|aayat kareema|آیت کریمہ شریف|آیتِ کریمہ|ayat karima sharif'],
 ['ayat_kursi','آیت الکرسی=','568','آیت الکرسی|آیت کرسی|ayat ul kursi|ayatul kursi|ayat al kursi|aayat ul kursi|aayat al kursi|aayatul kursi|ayat e kursi|aytal kursi|ayatal kursi|ayat ul kursi shareef|آیۃ الکرسی|آیت الکرسی شریف|آیت الکرسی پاک|ayatul kursi sharif'],
 ['hawqala','لا حول ولا قوت الا باللہ =','100','لا حول ولا قوة الا بالله|لا حول ولا قوۃ الا باللہ|la hawla wala quwwata illa billah|la hawla wala quwwata|la hol wala quwwat|lahol wala quwwat|lahol|لاحول|لا حول|lahaul|la hawl|لاحول ولا قوۃ|لاحول ولا قوت|lahol wala quwwata illa billah|la hawla'],
-['ya_salam','یا سلام یااللہ=','100','یا سلام یا اللہ|یا سلام|یاسلام|ya salam ya allah|ya salam|ya salaam'],
+['ya_salam','یا سلام یااللہ=','100','یا سلام یا اللہ|ya salam ya allah'],
 ['ya_hafiz','یا حفیظ۔','1210','ya hafiz|ya hafeez'],
 ['talbiyah','تلبیہ۔','113','talbiyah|talbia|talbiya|talbiah|تلبیہ|تلبیہ شریف|لبیک اللہم لبیک|labbaik allahumma labbaik|labbaik allahuma labbaik|لبیک'],
 ['subhan_bihamdihi','سبحان اللہ وبحمدہ۔','100','subhanallah wa bihamdihi|سبحان اللہ و بحمدہ|سبحان اللہ وبحمدہ سبحان اللہ العظیم|سبحان اللہ و بحمدہ سبحان اللہ العظیم|subhanallahi wa bihamdihi|subhanallah wa bihamdihi subhanallahil azeem|subhan allah wa bihamdihi'],
@@ -108,6 +108,7 @@ export const PROTECTED_ZIKR=[
   {label:QADIR_PHRASE,aliases:[...stems.flatMap(p=>['قدیر'].map(end=>p+' '+end)),'inna rabbi ala kulli shayin qadeer','inna rabbi ala kulli shayin qadir','inna rabbi ala kulli shai in qadir','inna rabbi ala kul shay qadeer']},
   {label:'یا محیی',aliases:['یا محی','یا محیو','یا محیی','یا محیّی','یا محییُ','یامحیی','یامحی','یا محیّو','یا مہیو','یا مہی','یا موحیو','یا محیہ','یا محیے','یا مہییو','یا محیئو','ya muhyi','ya muhayyu','ya muhiy','ya muhyii','ya muhayy','ya muhayyi','ya mohi','ya mohy','ya mohayyu','ya muhyee','ya muhayu','ya muhi','ya muhiyu']},
   {label:'یا حی',aliases:['یا حی','یا حیو','ya hayy','ya hayyu','ya hay','ya hai']},
+  {label:'یا سلام',aliases:['یا سلام','یاسلام','یا سلامُ','ya salam','ya salaam','ya salamu']},
   {label:'یا قیوم',aliases:['یا قیوم','ya qayyum','ya qayoom','ya qayum','ya qayyoom']},
   {label:'یا قدیر',aliases:['یا قدیر','ya qadeer','ya qadeir']},
   {label:'یا قادر',aliases:['یا قادر','ya qaadir']},
@@ -118,7 +119,7 @@ export function protectedExtraName(name:string){
 }
 export function protectedTargetSupported(id:string,custom:CustomZikr[],source:string){
   const protectedItem=protectedExtraName(custom.find(x=>x.id===id)?.label||'');
-  const target=protectedItem?[protectedItem.label,...protectedItem.aliases]:id==='hayy_qayyum'?byId.get(id)!.aliases:undefined;
+  const target=protectedItem?[protectedItem.label,...protectedItem.aliases]:id==='hayy_qayyum'||id==='ya_salam'?byId.get(id)!.aliases:undefined;
   return !target||target.some(a=>normalize(source).includes(normalize(a)));
 }
 export function resolveName(s:string,custom:CustomZikr[]=[]):string|undefined {
@@ -212,7 +213,7 @@ export function fold(s:string):string{
 }
 // Everyday praise words appear in normal chat (ان شاء اللہ، الحمدللہ) and are
 // not evidence that a message is a reading report.
-export const PRAISE_IDS=new Set(['allah','subhanallah','alhamdulillah','allahuakbar','bismillah','inna_lillah','ya_rabbi','ya_salam']);
+export const PRAISE_IDS=new Set(['allah','subhanallah','alhamdulillah','allahuakbar','bismillah','inna_lillah','ya_rabbi']);
 const reportWords=['سورہ','سورت','سورتیں','surah','surat','sura','sorah','surahs','قل','qul','quls','پارہ','پارے','para','juz','قران','quran','ختم','khatam','تسبیح','tasbeeh','ذکر','zikr','azkar','اذکار','وظیفہ','wazifa'];
 export function mentionsCatalog(text:string,custom:CustomZikr[]=[]):boolean{
   const words=fold(text);if(!words)return false;
