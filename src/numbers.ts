@@ -40,7 +40,9 @@ const numberWords='(?:'+aliases+'|[0-9]+)';
 const scaled=new RegExp('(?<![\\p{L}\\p{N}])(?:'+numberWords+'[ \\t]+(?:'+scaleWords+'))(?:[ \\t]+'+numberWords+'[ \\t]+(?:'+scaleWords+'))*(?:[ \\t]+'+numberWords+')?(?![\\p{L}\\p{N}])','giu');
 const englishCompound=/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ -](one|two|three|four|five|six|seven|eight|nine)\b/gi;
 // 1.5k, 2.5 lakh, 1.5 hazar, ۱٫۵ ہزار: an explicit decimal with a scale word.
-const shorthand=new RegExp('(?<![\\p{L}\\p{N}.,])(?:([0-9]+[.٫][0-9]+)[ \\t]*(k|'+scaleWords+')|([0-9]+)[ \\t]*(k|lakh|lac|crore|لاکھ|کروڑ))(?![\\p{L}\\p{N}])','giu');
+// Whole numbers with a scale (2 lakh, 1 لاکھ 25 ہزار) are left to `scaled`,
+// which keeps compound numbers together.
+const shorthand=new RegExp('(?<![\\p{L}\\p{N}.,])(?:([0-9]+[.٫][0-9]+)[ \\t]*(k|'+scaleWords+')|([0-9]+)[ \\t]*(k))(?![\\p{L}\\p{N}])','giu');
 // Urdu fractions in front of a scale: سوا لاکھ = 125,000, ڈیڑھ ہزار = 1,500,
 // ڈھائی سو = 250, ساڑھے تین سو = 350, پونے دو سو = 175, سوا دو سو = 225.
 const fractionWords:Record<string,'sawa'|'dedh'|'dhai'|'sarhe'|'paune'>={

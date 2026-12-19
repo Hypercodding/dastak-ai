@@ -32,6 +32,7 @@ test('C2: Urdu fractions, Roman Urdu 21-99 and decimal scales become exact count
     ['darood pachees hazar','durood_pak',25000],['darood pachis hazar','durood_pak',25000],['darood chhattees sau','durood_pak',3600],
     ['durood 1.5 hazar','durood_pak',1500],['durood ۱٫۵ ہزار','durood_pak',1500],['durood 2.5 lakh','durood_pak',250000],
     ['durood 2 sau 50','durood_pak',250],['durood 1.5k','durood_pak',1500],
+    ['درود شریف 1 لاکھ 25 ہزار','durood_pak',125000],['درود شریف ایک لاکھ پچیس ہزار','durood_pak',125000],['darood 1 lakh 25 hazar','durood_pak',125000],['darood 2 lakh','durood_pak',200000],['darood 10k','durood_pak',10000],
   ];
   for(const [t,id,count] of cases)assert.deepEqual(ups(t),[{id,count}],t);
   // Everyday words that look like numbers are not turned into counts.
