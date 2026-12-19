@@ -108,6 +108,7 @@ export const PROTECTED_ZIKR=[
   {label:QADIR_PHRASE,aliases:[...stems.flatMap(p=>['قدیر'].map(end=>p+' '+end)),'inna rabbi ala kulli shayin qadeer','inna rabbi ala kulli shayin qadir','inna rabbi ala kulli shai in qadir','inna rabbi ala kul shay qadeer']},
   {label:'یا محیی',aliases:['یا محی','یا محیو','یا محیی','یا محیّی','یا محییُ','یامحیی','یامحی','یا محیّو','یا مہیو','یا مہی','یا موحیو','یا محیہ','یا محیے','یا مہییو','یا محیئو','ya muhyi','ya muhayyu','ya muhiy','ya muhyii','ya muhayy','ya muhayyi','ya mohi','ya mohy','ya mohayyu','ya muhyee','ya muhayu','ya muhi','ya muhiyu']},
   {label:'یا حی',aliases:['یا حی','یا حیو','ya hayy','ya hayyu','ya hay','ya hai']},
+  {label:'یا سلام',aliases:['یا سلام','یاسلام','یا سلامُ','ya salam','ya salaam','ya salamu']},
   {label:'یا قیوم',aliases:['یا قیوم','ya qayyum','ya qayoom','ya qayum','ya qayyoom']},
   {label:'یا قدیر',aliases:['یا قدیر','ya qadeer','ya qadeir']},
   {label:'یا قادر',aliases:['یا قادر','ya qaadir']},
@@ -118,7 +119,7 @@ export function protectedExtraName(name:string){
 }
 export function protectedTargetSupported(id:string,custom:CustomZikr[],source:string){
   const protectedItem=protectedExtraName(custom.find(x=>x.id===id)?.label||'');
-  const target=protectedItem?[protectedItem.label,...protectedItem.aliases]:id==='hayy_qayyum'?byId.get(id)!.aliases:undefined;
+  const target=protectedItem?[protectedItem.label,...protectedItem.aliases]:id==='hayy_qayyum'||id==='ya_salam'?byId.get(id)!.aliases:undefined;
   return !target||target.some(a=>normalize(source).includes(normalize(a)));
 }
 export function resolveName(s:string,custom:CustomZikr[]=[]):string|undefined {

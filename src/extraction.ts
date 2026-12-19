@@ -1,5 +1,7 @@
 import {colloquialClean,colloquialVerdict} from './colloquial.ts';
 import {entries, byId, resolveName, digits, parseIntegerCount, isSnapshot, MAX_COUNT, knownId, normalize, validNewZikr, PROTECTED_ZIKR, protectedExtraName, protectedTargetSupported, mentionsCatalog, PRAISE_IDS, type CustomZikr, type NewZikr, type Delta} from './catalog.ts';
+// "یا سلام" is also an everyday exclamation ("wow!"): alone, it is chat, not a report of one recitation.
+const exclamation=(t:string)=>protectedExtraName(t)?.label==='یا سلام';
 import {spawn} from 'node:child_process';
 import {nameHints} from './matching.ts';
 import {normalizeSpokenNumbers,quantityModifier} from './numbers.ts';
@@ -353,7 +355,7 @@ function structuredCore(text:string, explicit=false,custom:CustomZikr[]=[]):Extr
       if(id==='para'&&a&&!b&&!/[=]|(?:times?|bar|baar|dafa|martaba|بار|مرتبہ|دفعہ|دفعا)\s*$/iu.test(line))return clarify;
       return {updates:[{id,count:qty}],newItems:[]};}
     // Transcription punctuation belongs to the sentence, not the saved zikr alias.
-    const candidate=(a?.[1]||b?.[2]||(explicit||completed||protectedExtraName(reported)?reported:'')).replace(/[.,،۔:؛;!?؟]+$/u,'').trim();
+    const candidate=(a?.[1]||b?.[2]||(explicit||completed||protectedExtraName(reported)&&!exclamation(reported)?reported:'')).replace(/[.,،۔:؛;!?؟]+$/u,'').trim();
     const extra=extraZikrName(candidate);
     if(extra){
       const count=qty??(a?countValue(a[2]):b?countValue(b[1]):1);if(!safe(count))return clarify;
