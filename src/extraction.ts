@@ -515,7 +515,7 @@ export class OpenAIExtractor {
     // The second pass also gets the group's own vocabulary and number-word
     // spellings. The first pass stays prompt-neutral, and both must still agree
     // on the count, so a word the glossary suggested cannot count on its own.
-    const vocabulary=' الفاظ کی درست املا (صرف اگر آڈیو میں ہوں): درود پاک، آیت الکرسی، آیت کریمہ، تلبیہ، استغفار، چاروں قل، سورۃ یٰسین، سورۃ الملک، سورۃ الرحمن، سورۃ الواقعہ، سورۃ الکہف، سورۃ المزمل، سورۃ التین، پارہ، ختم قرآن۔ اعداد الگ الگ لکھیں: سو بار، پانچ سو، سوا لاکھ، ڈیڑھ ہزار، ڈھائی سو، ساڑھے تین سو۔';
+    const vocabulary=' الفاظ کی درست املا (صرف اگر آڈیو میں ہوں): درود پاک، آیت الکرسی، آیت کریمہ، تلبیہ، استغفار، یا محیی، یا حی یا قیوم، یا حفیظ، یا سلام، یا ذوالجلال والاکرام، چاروں قل، سورۃ یٰسین، سورۃ الملک، سورۃ الرحمن، سورۃ الواقعہ، سورۃ الکہف، سورۃ المزمل، سورۃ التین، پارہ، ختم قرآن۔ اعداد الگ الگ لکھیں: سو بار، پانچ سو، سوا لاکھ، ڈیڑھ ہزار، ڈھائی سو، ساڑھے تین سو۔';
     form.set('prompt','پاکستانی اردو اور عربی میں دینی اذکار اور قرآن کی آیات کی رپورٹ۔ جو الفاظ اور تعداد واقعی بولے گئے ہیں، وہی لکھیں۔ ترجمہ، اضافہ یا اپنی طرف سے تعداد نہ لکھیں۔'+(glossary?vocabulary:''));
     const result=await this.call('audio/transcriptions',form);
     if(typeof result.text!=='string')throw Error('Transcription failed');

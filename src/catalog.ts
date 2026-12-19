@@ -106,7 +106,7 @@ const stems=['ان ربی علی کل شیء','ان ربی علی کل شئی','
 export const PROTECTED_ZIKR=[
   {label:HAFIZ_VERSE,aliases:[...stems.flatMap(p=>['حفیظ','حفیز'].map(end=>p+' '+end)),'inna rabbi ala kulli shayin hafeez','inna rabbi ala kulli shai in hafiz','inna rabbi ala kul shay hafiz']},
   {label:QADIR_PHRASE,aliases:[...stems.flatMap(p=>['قدیر'].map(end=>p+' '+end)),'inna rabbi ala kulli shayin qadeer','inna rabbi ala kulli shayin qadir','inna rabbi ala kulli shai in qadir','inna rabbi ala kul shay qadeer']},
-  {label:'یا محیی',aliases:['یا محی','یا محیو','یا محیی','یا محیّی','یا محییُ','ya muhyi','ya muhayyu','ya muhiy','ya muhyii','ya muhayy','ya muhayyi','ya mohi','ya mohy','ya mohayyu','ya muhyee','ya muhayu','ya muhi','ya muhiyu']},
+  {label:'یا محیی',aliases:['یا محی','یا محیو','یا محیی','یا محیّی','یا محییُ','یامحیی','یامحی','یا محیّو','یا مہیو','یا مہی','یا موحیو','یا محیہ','یا محیے','یا مہییو','یا محیئو','ya muhyi','ya muhayyu','ya muhiy','ya muhyii','ya muhayy','ya muhayyi','ya mohi','ya mohy','ya mohayyu','ya muhyee','ya muhayu','ya muhi','ya muhiyu']},
   {label:'یا حی',aliases:['یا حی','یا حیو','ya hayy','ya hayyu','ya hay','ya hai']},
   {label:'یا قیوم',aliases:['یا قیوم','ya qayyum','ya qayoom','ya qayum','ya qayyoom']},
   {label:'یا قدیر',aliases:['یا قدیر','ya qadeer','ya qadeir']},

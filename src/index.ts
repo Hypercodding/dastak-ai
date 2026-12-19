@@ -193,6 +193,8 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
         }
         const transcripts=await ai.transcribeTwice(Buffer.concat(chunks));
         safeLog('Voice dual transcription completed.');
+        // Off by default. Turn on only while testing: voice content reaches the logs.
+        if(process.env.LOG_TRANSCRIPTS==='1')console.log('Voice transcripts (debug): '+JSON.stringify(transcripts));
         const decision=await decideVoice(ai,transcripts,current.custom_items||[]);
         const extraction=decision.extraction;
         safeLog('Voice verified: '+extraction.intent+'; matched='+extraction.updates.length+'.');
