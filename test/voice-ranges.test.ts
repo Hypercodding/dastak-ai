@@ -88,7 +88,8 @@ test('Invalid ranges, incomplete ranges, plans, questions, ambiguous numbers and
   let calls=0;const misleading={extract:async()=>{calls++;return {intent:'add' as const,updates:expected(2,114,1)};}};
   for(const text of rejected){
     const d=await decideVoice(misleading,[text,text]);
-    assert.equal(d.extraction.intent,'clarify',text);assert.equal(d.extraction.updates.length,0,text);
+    // 1.1.16: plans, questions and "did not read" are silent; the rest ask. Neither counts.
+    assert.ok(['clarify','ignore'].includes(d.extraction.intent),text);assert.equal(d.extraction.updates.length,0,text);
   }
   assert.equal(calls,0);
   assert.equal(parseSurahRange('2 سے 114 تک'),null);

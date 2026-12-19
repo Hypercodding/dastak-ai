@@ -1,3 +1,4 @@
+import {colloquialClean,colloquialVerdict} from './colloquial.ts';
 import {entries, byId, resolveName, digits, parseIntegerCount, isSnapshot, MAX_COUNT, knownId, normalize, validNewZikr, PROTECTED_ZIKR, protectedExtraName, protectedTargetSupported, mentionsCatalog, PRAISE_IDS, type CustomZikr, type NewZikr, type Delta} from './catalog.ts';
 import {spawn} from 'node:child_process';
 import {nameHints} from './matching.ts';
@@ -256,6 +257,41 @@ function nameOnly(id:string,line:string,explicit:boolean,completed:boolean):Extr
 }
 export function structured(text:string, explicit=false,custom:CustomZikr[]=[]):Extraction|null {
   if(isSnapshot(text))return explicit?{intent:'clarify',updates:[],reason:'snapshot'}:{intent:'ignore',updates:[],reason:'snapshot'};
+  const verdict=colloquialVerdict(text,custom);
+  if(verdict==='ignore')return explicit?clarify:{intent:'ignore',updates:[],reason:'chat'};
+  if(verdict==='clarify')return clarify;
+  text=colloquialClean(text,custom);
+  if(!text)return ignored;
+  const result=structuredCore(text,explicit,custom);
+  return result??pairedItems(text,custom);
+}
+// "درود پاک 500 آیت الکرسی 7 سورہ ملک 1" or "500 درود پاک 7 آیت الکرسی":
+// names and counts alternate on one line with no commas. Every name must be
+// an exact list name; anything else is left to the normal path.
+function pairedItems(text:string,custom:CustomZikr[]):Extraction|null{
+  if(/\n/u.test(text))return null;
+  const n=normalizeSpokenNumbers(text).replace(/\s+/gu,' ').trim();
+  const unitRe='(?:\\s*(?:بار|مرتبہ|دفعہ|times?|bar|baar|dafa))?';
+  const parts=n.split(new RegExp('(?<![\\p{L}\\d])(\\d+)'+unitRe+'(?![\\p{L}\\d])','u')).map(p=>p.trim());
+  // split with one capture group: [text, num, text, num, text]
+  const names:string[]=[],nums:number[]=[];
+  for(let i=0;i<parts.length;i++){if(i%2)nums.push(Number(parts[i]));else names.push(parts[i]);}
+  if(nums.length<2)return null;
+  const countFirst=names[0]==='';
+  const pairs:[string,number][]=[];
+  if(countFirst){if(names[names.length-1]===''||names.length!==nums.length+1)return null;for(let i=0;i<nums.length;i++)pairs.push([names[i+1],nums[i]]);}
+  else{if(names[names.length-1]!=='')return null;for(let i=0;i<nums.length;i++)pairs.push([names[i],nums[i]]);}
+  const updates:Delta[]=[];
+  for(const [name,count] of pairs){
+    const id=resolveName(name.replace(/[،,]+$/u,''),custom);
+    if(!id||PRAISE_IDS.has(id)||id.startsWith('custom')||!safe(count))return null;
+    updates.push({id,count});
+  }
+  const merged=new Map<string,number>();
+  for(const u of updates)merged.set(u.id,(merged.get(u.id)||0)+u.count);
+  return {intent:'add',updates:[...merged].map(([id,count])=>({id,count}))};
+}
+function structuredCore(text:string, explicit=false,custom:CustomZikr[]=[]):Extraction|null {
   // A spoken comma can occur between the endpoints. Parse a complete
   // standalone range before splitting comma-separated independent reports.
   const wholeRange=parseSurahRange(text);
@@ -370,6 +406,13 @@ export class OpenAIExtractor {
   async extract(text:string,explicit=false,custom:CustomZikr[]=[]):Promise<Extraction>{
     if(!text.trim())return ignored;
     if(isSnapshot(text))return explicit?{intent:'clarify',updates:[],reason:'snapshot'}:{intent:'ignore',updates:[],reason:'snapshot'};
+    {
+      const verdict=colloquialVerdict(text,custom);
+      if(verdict==='ignore')return explicit?clarify:{intent:'ignore',updates:[],reason:'chat'};
+      if(verdict==='clarify')return clarify;
+      text=colloquialClean(text,custom);
+      if(!text.trim())return ignored;
+    }
     if(text.length>12000)return clarify;
     if(/[?؟]\s*$/u.test(text.trim()))return explicit?clarify:ignored;
     if(/\d\s*(?:یا|or)\s*\d/iu.test(normalizeSpokenNumbers(text)))return clarify;

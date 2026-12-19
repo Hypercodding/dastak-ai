@@ -127,7 +127,7 @@ test('All Surahs and "the whole list"',()=>{
   const all=(n:number)=>entries.filter(e=>e.id.startsWith('surah_')).map(e=>({id:e.id,count:n}));
   for(const t of ['تمام سورتیں ایک ایک بار','تمام سورتیں ایک بار','مکمل قرآن کی تمام سورتیں ایک بار','all surahs','sab surtein parh li'])assert.deepEqual(ups(t),all(1),t);
   assert.deepEqual(ups('تمام سورتیں 2 بار'),all(2));
-  assert.equal(structured('سب سورتیں پڑھ لیں'),null,'"please everyone read" is not a report');
+  assert.equal(structured('سب سورتیں پڑھ لیں')?.updates.length??0,0,'"please everyone read" is not a report');
   for(const t of ['پوری لسٹ ایک بار پڑھ لی','list mein sab kuch 1 bar parh liya','full list done'])assert.deepEqual(structured(t),{intent:'clarify',updates:[],reason:'whole_list'},t);
 });
 

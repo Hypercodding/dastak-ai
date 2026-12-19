@@ -1,3 +1,4 @@
+import {colloquialClean,colloquialVerdict} from './colloquial.ts';
 import {normalize,isSnapshot,MAX_COUNT,byId,knownId,validNewZikr,parseIntegerCount,mentionsCatalog,type CustomZikr,type NewZikr} from './catalog.ts';
 import {structured,splitReportLines,parseSurahRange,looksLikeSurahRange,numberedSurah,markedSurah,groupedQuls,type Extraction,type OpenAIExtractor} from './extraction.ts';
 import {normalizeSpokenNumbers} from './numbers.ts';
@@ -61,7 +62,10 @@ const questionWord=/(?:^|\s)(?:کیا|کتنا|کتنی|کتنے|کب|کیوں|�
 async function inspect(ai:VoiceAI,input:string,custom:CustomZikr[]):Promise<Evidence>{
   const ignoredX:Extraction={intent:'ignore',updates:[]};
   if(/[?؟]/u.test(input)&&questionWord.test(input)){const normalized=normalizeSpokenNumbers(input);return {normalized,qty:explicitQuantities(normalized),raw:ignoredX,verified:ignoredX};}
-  const text=input.replace(/[?؟]/gu,' ');
+  const spokenVerdict=colloquialVerdict(input.replace(/[?؟]/gu,' '),custom);
+  if(spokenVerdict){const x:Extraction=spokenVerdict==='ignore'?ignoredX:clarify;const normalized=normalizeSpokenNumbers(input);return {normalized,qty:explicitQuantities(normalized),raw:x,verified:x,invalid:spokenVerdict==='clarify'};}
+  // Punjabi counts and "واری" are rewritten before numbers are read.
+  const text=colloquialClean(input.replace(/[?؟]/gu,' '),custom);
   const normalized=normalizeSpokenNumbers(text),qty=explicitQuantities(normalized);
   if(!text.trim()||text.trim().startsWith('/'))return {normalized,qty,raw:clarify,verified:clarify};
   if(isSnapshot(text))return {normalized,qty,raw:ignoredX,verified:ignoredX};
@@ -114,6 +118,12 @@ function signature(x:Extraction){
 // from the list (or a Surah/Qul/para word), or says a count with a reading
 // word. Everything else is group conversation: no AI call and no reply.
 export function voiceLooksLikeReport(text:string,custom:CustomZikr[]=[]):boolean{
+  if(colloquialVerdict(text,custom)==='ignore')return false;
+  const cleaned=colloquialClean(text,custom);
+  const spoken=normalizeSpokenNumbers(cleaned);
+  // Talk about a zikr (its virtue, reciting it aloud, asking about it) has no
+  // count and no "I read it" word. A short note ("سورہ ملک") is still a report.
+  if(!/\d/u.test(spoken)&&!/(?:پڑھ|تلاوت|مکمل|ختم|کیتا|کیتی|parh|padh|done|complete|mukammal)/iu.test(text)&&cleaned.split(/\s+/u).length>4&&!looksLikeSurahRange(text)&&!confusableVerse(text)&&!/(?:^|\s)(?:سور[ہۃةت]|surah|surat|sorah|sorat|sura|sora)\s/iu.test(cleaned))return false;
   if(mentionsCatalog(text,custom)||confusableVerse(text))return true;
   const n=normalizeSpokenNumbers(text);
   if(!/\d/u.test(n)||/(?:بجے|baje|منٹ|minute|تاریخ|روپے|rupees?)/iu.test(n))return false;

@@ -66,7 +66,8 @@ test('Adversarial AI range response must preserve independently recognized bound
     assert.equal((await extractor.extract(text)).intent,'clarify');
     response=range('surah_002','surah_036',1);
     assert.deepEqual((await extractor.extract('surah baqra se surah yaseenx tak')).updates,expected(2,36,1));
-    assert.equal((await extractor.extract('sorah baqra se surah yaseenx tak پڑھوں گا')).intent,'clarify');
+    // 1.1.16: a future plan is ordinary chat: silent, never counted.
+    assert.equal((await extractor.extract('sorah baqra se surah yaseenx tak پڑھوں گا')).intent,'ignore');
   }finally{globalThis.fetch=old;}
 });
 test('AI cannot change single explicit amount, invent a count, or overwrite separately parsed known clauses',async()=>{
