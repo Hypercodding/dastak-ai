@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: dastak
+      POSTGRES_USER: dastak
+      POSTGRES_PASSWORD: change-me
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dastak_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dastak"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  dastak_pg:

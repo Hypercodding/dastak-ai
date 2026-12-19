@@ -1,0 +1,49 @@
+import {render,zeroCounts,parseSeed,resolveName,byId,digits,parseIntegerCount,MAX_COUNT,knownId,type CustomZikr} from './catalog.ts';
+import type {Action} from './db.ts';
+export const help=`دستک اسسٹنٹ
+/total — موجودہ مکمل ریکارڈ
+/last — پچھلی نشست کا ریکارڈ
+/add درود پاک 100 — تعداد کا واضح اندراج
+/help — کمانڈز
+
+صرف ایڈمن:
+/template — ابتدائی خالی ٹیمپلیٹ
+/seed (مکمل فہرست ساتھ یا بطور reply)
+/seed zero — خالی ابتدائی ریکارڈ
+/set درود پاک=500 — موجودہ تعداد درست کریں
+/check — اصل رپورٹ پر reply دے کر اندراج دیکھیں
+/members — موجودہ ہفتے کی ممبر وار رپورٹ (نجی چیٹ)
+/members last — گزشتہ نشست کی ممبر وار رپورٹ (نجی چیٹ)
+/undo — اصل اندراج کے پیغام پر reply
+/reset — نشست کے بعد نیا ہفتہ؛ تصدیق لازمی`;
+export type Command=Action|{type:'extract';text:string;explicit:boolean};
+const message=(text:string):Action=>({type:'reply',text});
+export function command(text:string,quotedText?:string,quotedId?:string,custom:CustomZikr[]=[]):Command{
+  const raw=text.trim();
+  if(!raw.startsWith('/'))return {type:'extract',text:raw,explicit:false};
+  const m=/^\/(\w+)(?:\s+([\s\S]*))?$/u.exec(raw);
+  if(!m)return message('کمانڈ درست نہیں۔ /help');
+  const verb=m[1].toLowerCase(),arg=m[2]?.trim()||'';
+  switch(verb){
+    case 'help':return message(help);
+    case 'template':return {type:'template'};
+    case 'total':return {type:'total'};
+    case 'last':return {type:'last'};
+    case 'members':
+    case 'segregation':return !arg||arg.toLowerCase()==='current'?{type:'members',period:'current'}:arg.toLowerCase()==='last'?{type:'members',period:'last'}:message('مثال: /members یا /members last');
+    case 'add':return arg?{type:'extract',text:arg,explicit:true}:message('مثال: /add درود پاک 100');
+    case 'seed':try{return {type:'seed',counts:arg.toLowerCase()==='zero'?zeroCounts(custom):parseSeed(arg||quotedText||'')};}catch(e){return message('فہرست درست نہیں: '+(e as Error).message);}
+    case 'set':{
+      const x=/^(.+?)\s*=\s*([\d,،٬]+)$/u.exec(digits(arg));
+      if(!x)return message('مثال: /set درود پاک=500');
+      const id=knownId(x[1].trim(),custom)?x[1].trim():resolveName(x[1],custom);
+      const count=parseIntegerCount(x[2]);
+      if(!id||!Number.isSafeInteger(count)||count<0||count>MAX_COUNT)return message('نام یا تعداد درست نہیں۔');
+      return {type:'set',id,count};
+    }
+    case 'check':return quotedId?{type:'check',target:quotedId}:message('اصل رپورٹ پر reply دے کر /check لکھیں۔');
+    case 'undo':return quotedId?{type:'undo',target:quotedId}:message('اصل اندراج کے پیغام پر reply دے کر /undo لکھیں۔');
+    case 'reset':return arg?{type:'reset_confirm',token:arg}:{type:'reset_request'};
+    default:return message('نامعلوم کمانڈ۔ /help');
+  }
+}

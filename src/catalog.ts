@@ -1,0 +1,225 @@
+import {createHash} from 'node:crypto';
+export type Count = number | null;
+export type Counts = Record<string, Count>;
+export type Delta = { id: string; count: number };
+export type CustomZikr={id:string;label:string;aliases:string[]};
+export type NewZikr={label:string;sourceName:string;count:number};
+export const MAX_CUSTOM_ZIKR=100;
+type Entry = { id: string; prefix: string; sample: Count; grouped: boolean; aliases: string[] };
+const rawAzkar = [
+['bismillah','بسم اللہ الرحمن الرحیم=','911','بسم اللہ|bismillah'],
+['asma','اسماء الحسنی=','13','اسماء حسنی|اسمائے حسنی|asma ul husna'],
+['allah','اللہ=','1299','allah'],
+['ya_rabbi','یا ربّی=','1299','یا ربی|ya rabbi'],
+['subhanallah','سبحان اللہ=','411','subhanallah|subhan allah'],
+['alhamdulillah','الحمدللہ=','511','الحمد للہ|alhamdulillah'],
+['allahuakbar','اللہ اکبر=','513','allahu akbar|allah akbar'],
+['allahus_samad','اللہ الصمد=','18656','اللہ السمد|allahus samad|allah al samad'],
+['hayy_qayyum','یاحیُّ یا قیُّوم=','411','یا حی یا قیوم|ya hayyu ya qayyum'],
+['dhul_jalal','یا ذوالجلال ولاکرام= ','300','یا ذوالجلال والاکرام|یا ذا الجلال والاکرام|ya zul jalal wal ikram'],
+['kalima_1','پہلا کلمہ=','52,900','اول کلمہ|pehla kalma|pahla kalma|pehla kalima|pahla kalima|pehla kalmah|pahla kalmah|pehla kalimah|pahla kalimah|first kalima|first kalma'],
+['kalima_2','دوسرا کلمہ=','300','dosra kalma|doosra kalma|dusra kalma|dosra kalima|doosra kalima|dusra kalima|second kalima|second kalma'],
+['kalima_3','تیسرا کلمہ=','1200','teesra kalma|tisra kalma|teesra kalima|tisra kalima|third kalima|third kalma'],
+['kalima_4','چوتھا کلمہ=','50','chotha kalma|chautha kalma|choutha kalma|chotha kalima|chautha kalima|choutha kalima|fourth kalima|fourth kalma'],
+['ayat_karima','آیت کریمہ=','380','ayat kareema|ayat karima'],
+['ayat_kursi','آیت الکرسی=','568','آیت الکرسی|آیت کرسی|ayat ul kursi|ayatul kursi'],
+['hawqala','لا حول ولا قوت الا باللہ =','100','لا حول ولا قوة الا بالله|la hawla wala quwwata illa billah'],
+['ya_salam','یا سلام یااللہ=','100','یا سلام یا اللہ|ya salam ya allah'],
+['ya_hafiz','یا حفیظ۔','1210','ya hafiz|ya hafeez'],
+['talbiyah','تلبیہ۔','113','talbiyah|talbia|talbiya|talbiah|تلبیہ|تلبیہ شریف'],
+['subhan_bihamdihi','سبحان اللہ وبحمدہ۔','100','subhanallah wa bihamdihi|سبحان اللہ و بحمدہ'],
+['inna_lillah','انا للہ و ا نا علیہ راجعون۔','100','انا للہ و انا الیہ راجعون|انا للہ وانا الیہ راجعون|inna lillahi wa inna ilaihi rajiun'],
+['dua_jamila','دعا جمیلہ۔ ','','dua jamila|دعائے جمیلہ'],
+['rabbi_inni','رب انی لما انزلت۔ ','100','رب انی لما انزلت الی من خیر فقیر|rabbi inni lima anzalta'],
+['durood_pak','درود پاک۔ ','4,58,671','درود شریف|darood|durood|darud|darood shreef|darood pak|durood pak|darood shareef|درود'],
+['durood_tanjina','درود  تنجینا۔','3','درود تنجینا|درود تنجینا|durood tanjina|darood tanjeena'],
+['durood_taj','درود تاج=','22','durood taj|darood taj'],
+['para','پارہ= ','','پارے|para|paray|juz|جز'],
+['quran','قران پاک۔','','قرآن پاک|قرآن مجید|quran pak|quran|ختم قرآن|khatam quran']
+];
+const surahNames = [
+'الفاتحہ','البقرۃ','آل عمران','النساء','المائدہ','الانعام','الاعراف','الانفال','التوبہ','یونس','ہود','یوسف','الرعد','ابراہیم','الحجر','النحل','بنی اسرئیل1 (الاسراء)','الکہف','مریم','طٰہٰ','الانبیاء','الحج','المؤمنون','النور','الفرقان','الشعراء','النمّل','القصص','العنکبوت','الروم','لقمان','السجدۃ','الاحزاب','سبا','فاطر','یٰسٓ','الصافات','ص','الزمر','المؤمن (غافر)','فصلت (حم السجدہ)','الشوریٰ','الزخرف','الدخان','الجاثیہ','الاحقاف','محمد','الفتح','الحجرات','ق','الذاریات','الطور','النجم','القمر','الرحمان','الواقعہ','الحدید','المجادلہ','الحشر','الممتحنہ','الصف','الجمعہ','المنافقون','التغابن','الطلاق','التحریم','الملک','القلم','الحاقہ','المعارج','نوح','الجن','المزمل','المدثر','القیامۃ','الدہر (الانسان)','المرسلات','النبا','النازعات','عبس ','التکویر','الانفطار','المطففین','الانشقاق','البروج','الطارق','الاعلیٰ','الغاشیہ','الفجر','البلد','الشمس','اللیل','الضحیٰ','الانشرح ','التین','العلق','القدر','البینہ','الزلزال','العادیات','القارعہ','التکاثر','العصر','الہمزہ','الفیل','قریش','الماعون','الکوثر','الکافرون','النصر','اللھب ','الاخلاص','الفلق','الناس'
+];
+const samples = [
+263,5,3,3,4,3,3,3,3,3,3,3,3,2,3,3,3,2,3,3,3,4,2,2,2,2,2,2,2,3,3,3,3,2,2,5,2,2,2,3,3,3,2,3,3,3,3,3,3,3,3,3,3,4,9,3,4,4,3,3,3,3,3,3,3,3,12,3,3,3,3,3,10,3,3,3,3,8,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,121,3,3,3,3,3,3,3,3,3,3,3,28,3,1074,4,3,3,24621,204,204
+];
+const latin = [
+'fatiha','baqarah','aal imran','nisa','maidah','anam','araf','anfal','tawbah','yunus','hud','yusuf','rad','ibrahim','hijr','nahl','isra','kahf','maryam','taha','anbiya','hajj','muminun','nur','furqan','shuara','naml','qasas','ankabut','rum','luqman','sajdah','ahzab','saba','fatir','yaseen','saffat','sad','zumar','ghafir','fussilat','shura','zukhruf','dukhan','jathiyah','ahqaf','muhammad','fath','hujurat','qaf','dhariyat','tur','najm','qamar','rahman','waqiah','hadid','mujadilah','hashr','mumtahanah','saff','jumuah','munafiqun','taghabun','talaq','tahrim','mulk','qalam','haqqah','maarij','nuh','jinn','muzzammil','muddaththir','qiyamah','insan','mursalat','naba','naziat','abasa','takwir','infitar','mutaffifin','inshiqaq','buruj','tariq','ala','ghashiyah','fajr','balad','shams','layl','duha','inshirah','tin','alaq','qadr','bayyinah','zalzalah','adiyat','qariah','takathur','asr','humazah','fil','quraysh','maun','kawthar','kafirun','nasr','lahab','ikhlas','falaq','nas'
+];
+const extras:Record<number,string[]> = {
+  1:['fatihah','fateha','fatehah','فاتحہ'],
+  6:['inam','inaam','anaam','an am','al anam','al inaam','an’aam','an’am','انعام'],
+  2:['baqara','baqra','baqrah','bakara','bakarah','bakra','bakrah','بقرہ','بقرۃ','بکرا','بکرہ'],
+  17:['بنی اسرائیل','الاسراء','isra','bani israel'],
+  23:['المومنون','مومنون','مؤمنون','mominun'],
+  36:['یس','یاسین','یٰس','yasin','ya seen'],
+  40:['المؤمن','المومن','غافر','مومن'],
+  41:['فصلت','حم السجدہ','حم سجدہ'],
+  55:['الرحمن','رحمان','رحمن','rehman'],
+  76:['الدہر','الانسان','انسان','دہر'],
+  94:['الشرح','شرح','الم نشرح','انشراح','ash sharh'],
+  111:['اللہب','لہب','المسد','مسد','masad'],
+  112:['اخلاص','اخلاص شریف','قل ہو اللہ احد','qul huwallahu ahad'],
+  114:['naas','an nas','an naas','anas','الناس','ناس'],
+};
+function azEntry([id,prefix,sample,aliases]:string[]):Entry {
+  return {id,prefix,sample:sample?Number(sample.replaceAll(',','')):null,grouped:sample.includes(','),aliases:[prefix.trim().replace(/[=۔]+$/u,'').trim(),...aliases.split('|')]};
+}
+export const entries:Entry[] = [
+  ...rawAzkar.map(azEntry),
+  ...surahNames.map((name,i)=>({id:'surah_'+String(i+1).padStart(3,'0'),prefix:`${i+1}. سورۃ ${name}=${i===59?' ':''}`,sample:samples[i],grouped:i===111,aliases:[name.trim(),latin[i],...(extras[i+1]||[])]}))
+];
+if(surahNames.length!==114||samples.length!==114||latin.length!==114) throw Error('Catalog incomplete');
+export const byId = new Map(entries.map(e=>[e.id,e]));
+export const sampleCounts = ():Counts => Object.fromEntries(entries.map(e=>[e.id,e.sample]));
+export const zeroCounts = (custom:CustomZikr[]=[]):Counts => Object.fromEntries([...entries.map(e=>[e.id,e.sample===null?null:0]),...custom.map(e=>[e.id,0])]);
+export const knownId=(id:string,custom:CustomZikr[]=[])=>byId.has(id)||custom.some(e=>e.id===id);
+export const MAX_COUNT = 1_000_000_000;
+export function digits(s:string):string {
+  return s.replace(/[۰-۹٠-٩]/gu,c=>String(c.charCodeAt(0)-(c>='۰'?0x6f0:0x660)));
+}
+export function parseIntegerCount(raw:string):number{
+  const grouped=digits(raw).replace(/[،٬]/gu,',');
+  if(!/^\d+(?:,\d+)*$/u.test(grouped))return NaN;
+  if(grouped.includes(',')&&!/^(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})$/u.test(grouped))return NaN;
+  return Number(grouped.replaceAll(',',''));
+}
+export function normalize(s:string):string {
+  return digits(s.normalize('NFKC')).toLowerCase()
+    .replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u202a-\u202e]/gu,'')
+    .replace(/[آأإٱ]/gu,'ا').replace(/[ك]/gu,'ک').replace(/[يى]/gu,'ی')
+    .replace(/[ةۀۃ]/gu,'ہ').replace(/ؤ/gu,'و').replace(/ھ/gu,'ہ')
+    .replace(/[\s\p{P}]+/gu,'');
+}
+// Distinct devotional phrases must never be collapsed by phonetic or learned
+// alias matching. These remain dynamic items, not changes to the fixed list.
+export const HAFIZ_VERSE='إِنَّ رَبِّي عَلَىٰ كُلِّ شَيْءٍ حَفِيظٌ';
+export const QADIR_PHRASE='إِنَّ رَبِّي عَلَى كُلِّ شَيْءٍ قَدِيرٌ';
+const stems=['ان ربی علی کل شیء','ان ربی علی کل شئی','ان ربی علی کل شی','ان ربی علی کل شے','انا ربی علی کل شئی','ان ربی اللہ کل شئی'];
+export const PROTECTED_ZIKR=[
+  {label:HAFIZ_VERSE,aliases:[...stems.flatMap(p=>['حفیظ','حفیز'].map(end=>p+' '+end)),'inna rabbi ala kulli shayin hafeez','inna rabbi ala kulli shai in hafiz','inna rabbi ala kul shay hafiz']},
+  {label:QADIR_PHRASE,aliases:[...stems.flatMap(p=>['قدیر'].map(end=>p+' '+end)),'inna rabbi ala kulli shayin qadeer','inna rabbi ala kulli shayin qadir','inna rabbi ala kulli shai in qadir','inna rabbi ala kul shay qadeer']},
+  {label:'یا محیی',aliases:['یا محی','یا محیو','یا محیی','یا محیّی','یا محییُ','ya muhyi','ya muhayyu','ya muhiy','ya muhyii','ya muhayy','ya muhayyi','ya mohi','ya mohy','ya mohayyu','ya muhyee','ya muhayu','ya muhi','ya muhiyu']},
+  {label:'یا حی',aliases:['یا حی','یا حیو','ya hayy','ya hayyu','ya hay','ya hai']},
+  {label:'یا قیوم',aliases:['یا قیوم','ya qayyum','ya qayoom','ya qayum','ya qayyoom']},
+  {label:'یا قدیر',aliases:['یا قدیر','ya qadeer','ya qadeir']},
+  {label:'یا قادر',aliases:['یا قادر','ya qaadir']},
+];
+export function protectedExtraName(name:string){
+  const key=normalize(name);
+  return PROTECTED_ZIKR.find(x=>[x.label,...x.aliases].some(a=>normalize(a)===key));
+}
+export function protectedTargetSupported(id:string,custom:CustomZikr[],source:string){
+  const protectedItem=protectedExtraName(custom.find(x=>x.id===id)?.label||'');
+  const target=protectedItem?[protectedItem.label,...protectedItem.aliases]:id==='hayy_qayyum'?byId.get(id)!.aliases:undefined;
+  return !target||target.some(a=>normalize(source).includes(normalize(a)));
+}
+export function resolveName(s:string,custom:CustomZikr[]=[]):string|undefined {
+  const protectedItem=protectedExtraName(s);
+  if(protectedItem){
+    // Historical custom aliases cannot redirect an explicitly distinct name.
+    const same=custom.filter(e=>protectedExtraName(e.label)?.label===protectedItem.label);
+    return same.length===1?same[0].id:undefined;
+  }
+  let n=normalize(s);
+  const prefix=/^(surah|surat|sorah|sorat|sura|sora|سورہ|سورت|سورۃ)/u;
+  const prefixed=prefix.test(n);
+  n=n.replace(prefix,'');
+  const found=entries.filter(e=>{
+    if(prefixed&&!e.id.startsWith('surah_')) return false;
+    return e.aliases.some(a=>{
+      const norm=normalize(a);
+      if(!e.id.startsWith('surah_')) return norm===n;
+      const plain=norm.replace(/^(ال|al)/u,'');
+      const target=n.replace(/^(ال|al)/u,'');
+      // In explicit Roman Surah names, optional terminal h is common.
+      // Never choose an ambiguous alias: the caller accepts exactly one match.
+      const latinEnding=(v:string)=>/^[a-z]{4,}$/u.test(v)?v.replace(/h$/u,''):v;
+      return norm===n||plain===target||(prefixed&&latinEnding(plain)===latinEnding(target));
+    });
+  });
+  const matchingCustom=prefixed?[]:custom.filter(e=>[e.label,...e.aliases].some(a=>normalize(a)===n));
+  const matches=[...found.map(e=>e.id),...matchingCustom.map(e=>e.id)];
+  return matches.length===1?matches[0]:undefined;
+}
+export function render(counts:Counts,custom:CustomZikr[]=[]):string {
+  const added=custom.map(e=>{const count=counts[e.id];if(!Number.isSafeInteger(count)||Number(count)<0||Number(count)>MAX_COUNT)throw Error('Invalid custom count');return e.label+'='+String(count);}).join('\n');
+  return entries.map((e,i)=>{
+    const count=counts[e.id];
+    if(count!==null&&(!Number.isSafeInteger(count)||count<0||count>MAX_COUNT)) throw Error('Invalid count: '+e.id);
+    const sep=[24,27,29].includes(i)?'\n\n':'\n';
+    const value=count===null?'':e.grouped?count.toLocaleString('en-IN'):String(count);
+    return (i===24&&added?'\n'+added:'')+(i===0?'':sep)+e.prefix+value;
+  }).join('');
+}
+export function parseSeed(input:string):Counts {
+  const lines=input.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean);
+  if(lines.length!==entries.length) throw Error(`Expected ${entries.length} non-empty lines; got ${lines.length}. Use /template and fill every line.`);
+  const counts:Counts={};
+  for(let i=0;i<entries.length;i++){
+    const e=entries[i], prefix=e.prefix.trimEnd(), line=digits(lines[i]);
+    if(!line.startsWith(prefix)) throw Error(`Line ${i+1}: expected ${prefix}`);
+    const tail=line.slice(prefix.length).trim();
+    if(!tail){if(e.sample!==null) throw Error('Count required: '+prefix); counts[e.id]=null; continue;}
+    if(!/^\d+(?:[,،٬]\d+)*$/u.test(tail)) throw Error('Invalid count: '+prefix);
+    const n=parseIntegerCount(tail);
+    if(!Number.isSafeInteger(n)||n<0||n>MAX_COUNT) throw Error('Out of range: '+prefix);
+    counts[e.id]=n;
+  }
+  return counts;
+}
+export function applyDeltas(counts:Counts, updates:Delta[],custom:CustomZikr[]=[]):Counts {
+  const next={...counts};
+  for(const {id,count} of updates){
+    if(!knownId(id,custom)||!Number.isSafeInteger(count)||count<=0||count>MAX_COUNT) throw Error('Invalid delta');
+    const n=(next[id]??0)+count;
+    if(n>MAX_COUNT) throw Error('Count limit exceeded');
+    next[id]=n;
+  }
+  return next;
+}
+export function isSnapshot(s:string):boolean {
+  const lines=s.split(/\r?\n/);
+  // Pasted WhatsApp exports are history, not new contributions. Live messages
+  // contain only the body, not the timestamp-and-sender export prefix.
+  const exportHeader=/^\s*(?:\[\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?,\s*\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}\]|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?\s*[-–])\s*[^:\n]{1,100}:/iu;
+  if(lines.some(l=>exportHeader.test(digits(l))))return true;
+  return lines.filter(l=>/^\s*[۰-۹٠-٩\d]{1,3}\.\s*سور[ہۃةت]/u.test(l)).length>=20 ||
+    lines.length>=100 || (lines.length>=20&&lines.filter(l=>/[=۔]\s*[\d۰-۹٠-٩,]+\s*$/u.test(l)).length>=20);
+}
+
+// New labels come from a classified reading report, not arbitrary chat. Only
+// Urdu/Arabic script is accepted for display; aliases must be actual names.
+export function validNewZikr(item:NewZikr,text?:string):boolean{
+  if(!item||typeof item.label!=='string'||typeof item.sourceName!=='string'||!Number.isSafeInteger(item.count)||item.count<=0||item.count>MAX_COUNT)return false;
+  if(/\p{N}/u.test(item.label)||!/^[\p{Script=Arabic}\p{M} ]{2,100}$/u.test(item.label)||!/^[\p{L}\p{M} '\-]{2,100}$/u.test(item.sourceName)||normalize(item.label).length<2||normalize(item.sourceName).length<2)return false;
+  const a=protectedExtraName(item.label),b=protectedExtraName(item.sourceName);
+  if((a||b)&&a?.label!==b?.label)return false;
+  return text===undefined||normalize(text).includes(normalize(item.sourceName));
+}
+export function mergeNewZikr(custom:CustomZikr[],proposals:NewZikr[]):{custom:CustomZikr[];updates:Delta[]}{
+  if(proposals.length>8)throw Error('Too many new zikr items');
+  const next=custom.map(c=>({...c,aliases:[...c.aliases]}));const updates:Delta[]=[];
+  for(const z of proposals){
+    if(!validNewZikr(z))throw Error('Invalid new zikr');
+    const label=protectedExtraName(z.label)?.label||z.label.trim().replace(/ +/g,' '),source=z.sourceName.trim().replace(/ +/g,' ');
+    const protectedItem=protectedExtraName(label);
+    if(protectedItem&&next.filter(e=>protectedExtraName(e.label)?.label===protectedItem.label).length>1)throw Error('Ambiguous historical zikr records');
+    const byLabel=resolveName(label,next),bySource=resolveName(source,next);
+    if(byLabel&&bySource&&byLabel!==bySource)throw Error('Conflicting zikr alias');
+    const known=byLabel||bySource;
+    if(known){
+      if(known.startsWith('surah_'))throw Error('Unknown zikr cannot be a Surah');
+      const item=next.find(e=>e.id===known);
+      if(item&&item.aliases.length<24&&!item.aliases.some(a=>normalize(a)===normalize(source))&&normalize(item.label)!==normalize(source))item.aliases.push(source);
+      updates.push({id:known,count:z.count});continue;
+    }
+    // Reject explicit surah names and numbered/other non-zikr labels. Unknown
+    // Surah spelling belongs to the fixed catalog, never a custom Azkar item.
+    if(/^(?:surah|surat|sorah|sorat|sura|sora|سورہ|سورت|سورۃ)/iu.test(normalize(source))||/^(سورہ|سورت|سورۃ)/u.test(normalize(label)))throw Error('Unknown Surah');
+    if(next.length>=MAX_CUSTOM_ZIKR)throw Error('Custom zikr limit reached');
+    const id='custom_'+createHash('sha256').update(normalize(label)).digest('hex').slice(0,24);
+    next.push({id,label,aliases:normalize(source)===normalize(label)?[]:[source]});updates.push({id,count:z.count});
+  }
+  return {custom:next,updates};
+}
