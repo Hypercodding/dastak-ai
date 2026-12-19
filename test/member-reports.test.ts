@@ -60,7 +60,7 @@ test('Member identity aliases, legacy records, edits, deletes, undo and pending 
   assert.deepEqual(report.unattributed,{durood_pak:443,talbiyah:-6});
   assert.equal(report.recorded.durood_pak,157);
   const output=renderMemberReport(report,custom,3,new Date('2026-12-12T15:00:00Z'),new Date('2026-12-19T15:00:00Z')).join('\n');
-  for(const fragment of ['عائشہ','سورۃ الفاتحہ=10','درود پاک=100','استغفار=25','تلبیہ=11','تلبیہ=-6','درود پاک=+443','جن کی کوئی رپورٹ درج نہیں ہوئی','سابق رکن'])assert.ok(output.includes(fragment),fragment);
+  for(const fragment of ['عائشہ','سورۃ الفاتحہ: 10 بار','درود پاک: 100','استغفار: 25','تلبیہ: 11','تلبیہ: -6','درود پاک: +443','اس ہفتے رپورٹ نہیں آئی','سابق رکن','گروپ چھوڑ چکے','ایڈمن تبدیلیاں'])assert.ok(output.includes(fragment),fragment);
   assert.ok(!output.includes('1000'));
 });
 test('Archived week includes actual archived contributions; new roster members are not assigned false historic zeros',()=>{
@@ -68,7 +68,7 @@ test('Archived week includes actual archived contributions; new roster members a
   const report=buildMemberReport([event(alice,{durood_pak:75})],roster,totals,[],group,secret,false);
   assert.equal(report.members.length,1);assert.equal(report.members[0].name,'عائشہ');
   const archived=renderMemberReport(report,[],1,new Date('2026-12-12T15:00:00Z'),new Date('2026-12-19T15:00:00Z'),true).join('\n');
-  assert.ok(archived.includes('گزشتہ ہفتہ 1'));assert.ok(archived.includes('درود پاک=75'));
+  assert.ok(archived.includes('گزشتہ ہفتہ 1'));assert.ok(archived.includes('درود پاک: 75'));
   const afterReset=buildMemberReport([],roster,zeroCounts(),[],group,secret,true);
   assert.equal(afterReset.members.length,3);
   assert.ok(afterReset.members.every(m=>m.reports===0));assert.deepEqual(afterReset.unattributed,{});
@@ -139,7 +139,7 @@ test('Authorized report handler encrypts actual member details and queues only a
     assert.ok(privateOut);
     assert.equal(privateOut.args[3],admin);
     const plaintext=decryptReport(privateOut.args[2] as string,group,privateOut.args[1] as string,admin,secret);
-    assert.ok(plaintext.includes('عائشہ'));assert.ok(plaintext.includes('درود پاک=100'));assert.ok(plaintext.includes('درود پاک=+50'));
+    assert.ok(plaintext.includes('عائشہ'));assert.ok(plaintext.includes('درود پاک: 100\n'));assert.ok(plaintext.includes('درود پاک: +50\n'));
     assert.ok(!(privateOut.args[2] as string).includes('عائشہ'));
     const normal=queries.find(q=>q.sql.includes('INSERT INTO dastak_outbox')&&!q.sql.includes('recipient_actor'))!;
     assert.ok(normal);assert.ok(!(normal.args[2] as string).includes('عائشہ')&&!(normal.args[2] as string).includes('درود پاک'));
@@ -165,7 +165,7 @@ test('PostgreSQL member reports: admin, private outbox, idempotency, edits, dele
     const rows=(await store.pool.query('SELECT * FROM dastak_outbox WHERE group_id=$1 AND recipient_actor IS NOT NULL ORDER BY seq',[g])).rows;
     assert.equal(rows.length,1);assert.equal(rows[0].recipient_actor,admin);assert.ok(!rows[0].body.includes('عائشہ'));
     const text=decryptReport(rows[0].body,g,rows[0].message_id,admin,secret);
-    assert.ok(text.includes('درود پاک=10'));assert.ok(text.includes('درود پاک=+500'));assert.ok(!text.includes('درود پاک=20'));
+    assert.ok(text.includes('درود پاک: 10\n'));assert.ok(text.includes('درود پاک: +500\n'));assert.ok(!text.includes('درود پاک: 20\n'));
     const ack=(await store.pool.query('SELECT body FROM dastak_outbox WHERE group_id=$1 AND message_id=$2',[g,'report'])).rows[0].body;
     assert.ok(!ack.includes('درود پاک')&&!ack.includes('عائشہ'));
     assert.deepEqual((await store.current(g)).counts,before.counts);
@@ -175,12 +175,36 @@ test('PostgreSQL member reports: admin, private outbox, idempotency, edits, dele
     await send(admin,{type:'reset_confirm',token},true,'confirm');
     await send(admin,{type:'members',period:'last'},true,'archived-report',{memberReport:{roster,key:secret}});
     const past=(await store.pool.query("SELECT * FROM dastak_outbox WHERE group_id=$1 AND message_id='private_member_report:archived-report:0'",[g])).rows[0];
-    assert.ok(decryptReport(past.body,g,past.message_id,admin,secret).includes('درود پاک=10'));
+    assert.ok(decryptReport(past.body,g,past.message_id,admin,secret).includes('درود پاک: 10\n'));
     await send(admin,action,true,'new-week',{memberReport:{roster,key:secret}});
     const now=(await store.pool.query("SELECT * FROM dastak_outbox WHERE group_id=$1 AND message_id='private_member_report:new-week:0'",[g])).rows[0];
-    assert.ok(!decryptReport(now.body,g,now.message_id,admin,secret).includes('درود پاک=10'));
+    assert.ok(!decryptReport(now.body,g,now.message_id,admin,secret).includes('درود پاک: 10\n'));
     await store.delivered(rows[0].seq);
     const cleared=(await store.pool.query('SELECT delivered_at,body FROM dastak_outbox WHERE seq=$1',[rows[0].seq])).rows[0];
     assert.ok(cleared.delivered_at);assert.equal(cleared.body,'');
   }finally{await store.pool.end();}
+});
+
+test('Readable member report: Surah ranges collapse, breaks stay exact, labels are clean',()=>{
+  const counts:Record<string,number>={};
+  for(let i=1;i<=114;i++)counts['surah_'+String(i).padStart(3,'0')]=1;
+  counts.surah_067=2; // Mulk read once extra: the range must split around it.
+  const report={members:[{key:'k1',name:'عائشہ',counts,reports:2,present:true},{key:'k2',name:'Ali',counts:{surah_017:4},reports:1,present:true}],unattributed:{},recorded:{},unknownNames:0};
+  const out=renderMemberReport(report,[],5,new Date('2026-12-12T19:00:00Z'),new Date('2026-12-19T09:00:00Z')).join('\n');
+  assert.ok(out.includes('سورۃ الفاتحہ تا التحریم (66 سورتیں): 1 بار'),out);
+  assert.ok(out.includes('📖 سورۃ الملک: 2 بار'));
+  assert.ok(out.includes('سورۃ القلم تا الناس (47 سورتیں): 1 بار'));
+  assert.ok(out.includes('Ali* — 1 رپورٹ'));
+  assert.ok(!/اسرئیل\d/u.test(out));
+  assert.ok(out.split('\n').length<30);
+  const full=renderMemberReport({...report,members:[{...report.members[0],counts:Object.fromEntries(Object.keys(counts).map(k=>[k,3]))}]},[],5,new Date(),new Date()).join('\n');
+  assert.ok(full.includes('(تمام 114 سورتیں): 3 بار'));
+});
+test('Readable member report: many members still split into numbered parts within WhatsApp limits',()=>{
+  const members=Array.from({length:120},(_,i)=>({key:'k'+i,name:'ممبر '+i,counts:{durood_pak:100+i,ayat_kursi:7},reports:1,present:true}));
+  const pages=renderMemberReport({members,unattributed:{},recorded:{},unknownNames:0},[],5,new Date(),new Date());
+  assert.ok(pages.length>1);
+  assert.ok(pages.every(p=>p.length<=3600));
+  assert.ok(pages.every((p,i)=>p.includes('حصہ '+(i+1)+'/'+pages.length)));
+  assert.ok(pages.join('\n').includes('ممبر 119'));
 });

@@ -114,7 +114,11 @@ function labels(custom:CustomZikr[]){
     ...entries.filter(e=>e.id.startsWith('surah_')).map(e=>({id:e.id,label:e.prefix.trim().replace(/[=۔]+$/u,'').replace(/^\d+\.\s*/u,'').trim()}))
   ];
 }
-const fmtDate=(date:Date)=>new Intl.DateTimeFormat('en-PK',{timeZone:'Asia/Karachi',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(date);
+const urduMonths=['جنوری','فروری','مارچ','اپریل','مئی','جون','جولائی','اگست','ستمبر','اکتوبر','نومبر','دسمبر'];
+function fmtDate(date:Date){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Karachi',day:'numeric',month:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).formatToParts(date).map(p=>[p.type,p.value]));
+  return parts.day+' '+urduMonths[Number(parts.month)-1]+' '+parts.year+' ('+parts.hour+':'+parts.minute+' '+String(parts.dayPeriod).toUpperCase()+')';
+}
 // Split on lines; every page identifies its week and part number. WhatsApp
 // clients can show long reports in independent messages without truncation.
 export function paginateReport(header:string,lines:string[],limit=3500):string[]{
@@ -131,29 +135,50 @@ export function paginateReport(header:string,lines:string[],limit=3500):string[]
   if(current.trim()||!pages.length)pages.push(current.trimEnd());
   return pages.map((body,i)=>header+(pages.length>1?' — حصہ '+(i+1)+'/'+pages.length:'')+'\n\n'+body);
 }
+// Display-only cleanup of catalog labels (the catalog keeps its exact list format).
+const shortLabel=(label:string)=>label.replace(/(\p{L})\d+/gu,'$1').replace(/\s+/gu,' ').trim();
+type Line={label:string;n:number;surah:boolean};
+// Consecutive Surahs read the same number of times collapse into one range
+// line, so "Fatiha to Naas" is one line instead of 114.
+function itemLines(counts:Contribution,catalog:{id:string;label:string}[],signed=false):string[]{
+  const rows:Line[]=[];
+  for(const item of catalog){const n=counts[item.id];if(n)rows.push({label:shortLabel(item.label),n,surah:item.id.startsWith('surah_')});}
+  const surahIndex=(label:string)=>catalog.findIndex(c=>shortLabel(c.label)===label);
+  const fmt=(n:number)=>(signed&&n>0?'+':'')+number(n);
+  const out:string[]=[];
+  for(let i=0;i<rows.length;){
+    const r=rows[i];
+    if(!r.surah){out.push('▫️ '+r.label+': '+fmt(r.n));i++;continue;}
+    let j=i;
+    while(j+1<rows.length&&rows[j+1].surah&&rows[j+1].n===r.n&&surahIndex(rows[j+1].label)===surahIndex(rows[j].label)+1)j++;
+    const run=j-i+1;
+    if(run>=3){
+      const what=run===114?'تمام 114 سورتیں':run+' سورتیں';
+      out.push('📖 '+r.label+' تا '+rows[j].label.replace(/^سورۃ\s*/u,'')+' ('+what+'): '+fmt(r.n)+' بار');
+    }else for(let k=i;k<=j;k++)out.push('📖 '+rows[k].label+': '+fmt(rows[k].n)+' بار');
+    i=j+1;
+  }
+  return out;
+}
 export function renderMemberReport(report:MemberReport,custom:CustomZikr[],period:number,start:Date,end:Date,archived=false):string[]{
   const catalog=labels(custom),active=report.members.filter(m=>m.reports>0),inactive=report.members.filter(m=>!m.reports);
   const totalReports=active.reduce((n,m)=>n+m.reports,0);
-  const lines=[fmtDate(start)+' تا '+fmtDate(end)+' (پاکستان وقت)', 'درج شدہ رپورٹس: '+number(totalReports)+' | رپورٹ دینے والے ممبرز: '+number(active.length),''];
-  if(!active.length)lines.push('اس ہفتے ممبر کے نام سے کوئی قابلِ تصدیق رپورٹ درج نہیں ہوئی۔','');
+  const lines=['🗓️ '+fmtDate(start)+' تا '+fmtDate(end),
+    active.length?'👥 '+number(active.length)+' ممبرز نے '+number(totalReports)+' رپورٹس بھیجیں':'👥 اس ہفتے ابھی تک کسی ممبر کی رپورٹ درج نہیں ہوئی',''];
   for(const m of active){
-    lines.push('*'+m.name+'*'+(!m.present?' (اب موجودہ گروپ فہرست میں نہیں)':''),'درج شدہ رپورٹس: '+number(m.reports));
-    for(const item of catalog){const n=m.counts[item.id];if(n)lines.push(item.label+'='+number(n));}
+    lines.push('━━━━━━━━━━','*'+m.name+'*'+(!m.present?' _(گروپ چھوڑ چکے)_':'')+' — '+number(m.reports)+(m.reports===1?' رپورٹ':' رپورٹس'));
+    lines.push(...itemLines(m.counts,catalog));
     lines.push('');
   }
   if(inactive.length){
-    lines.push('*جن کی کوئی رپورٹ درج نہیں ہوئی*');
-    for(const m of inactive)lines.push('• '+m.name);
-    lines.push('');
+    lines.push('━━━━━━━━━━','⏳ *اس ہفتے رپورٹ نہیں آئی ('+number(inactive.length)+'):*',inactive.map(m=>m.name).join('، '),'');
   }
   if(Object.keys(report.unattributed).length){
-    lines.push('*ابتدائی/ایڈمن ایڈجسٹمنٹ یا غیر منسوب شمار*','یہ کسی ممبر کے نام سے منسوب نہیں ہے۔');
-    for(const item of catalog){
-      const n=report.unattributed[item.id];if(n)lines.push(item.label+'='+ (n>0?'+':'')+number(n));
-    }
+    lines.push('━━━━━━━━━━','⚙️ *ایڈمن تبدیلیاں* _(کسی ممبر کے نام نہیں)_');
+    lines.push(...itemLines(report.unattributed,catalog,true));
     lines.push('');
   }
-  if(report.unknownNames)lines.push('کچھ ممبرز کا نام دستیاب نہیں؛ انہیں مختصر شناخت سے دکھایا گیا ہے۔');
-  lines.push('یہ صرف گروپ میں درج شدہ تلاوت کا حساب ہے، انفرادی عبادت کا مکمل ریکارڈ نہیں۔');
-  return paginateReport('*دستک — '+(archived?'گزشتہ':'موجودہ')+' ہفتہ '+period+'، ممبر وار رپورٹ*',lines);
+  if(report.unknownNames)lines.push('_جن ممبرز کا نام معلوم نہیں، انہیں نمبر کے آخری ہندسوں سے دکھایا گیا ہے۔_');
+  lines.push('_یہ صرف گروپ میں درج رپورٹس کا حساب ہے۔_');
+  return paginateReport('📿 *دستک — '+(archived?'گزشتہ':'موجودہ')+' ہفتہ '+period+' کی ممبر رپورٹ*',lines);
 }
