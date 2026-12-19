@@ -268,3 +268,13 @@ test('typed backwards range without تک: "Surah naas sa surah fatiha 10 bar"', 
   assert.ok(r?.updates.every(u => u.count === 10));
   assert.equal(structured('Surah mulk se pehle durood 10 bar')?.intent === 'add' && structured('Surah mulk se pehle durood 10 bar')?.updates.length === 114, false);
 });
+
+test('Ya Salam: short form counts with a number; bare exclamation stays silent like سبحان اللہ',async()=>{
+  const {structured}=await import('../src/extraction.ts');
+  assert.deepEqual(structured('یا سلام 100')?.updates,[{id:'ya_salam',count:100}]);
+  assert.deepEqual(structured('ya salam 300')?.updates,[{id:'ya_salam',count:300}]);
+  assert.deepEqual(structured('یا سلام یا اللہ 100')?.updates,[{id:'ya_salam',count:100}]);
+  assert.equal(structured('یا سلام پڑھا')?.intent,'clarify');
+  assert.notEqual(structured('یا سلام')?.intent,'clarify');
+  assert.notEqual(structured('یا سلام')?.intent,'add');
+});
