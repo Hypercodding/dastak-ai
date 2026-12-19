@@ -25,3 +25,25 @@ test('QA corpus: everyday Pakistani reports, chat and cut-off voice notes',async
   }
   assert.ok(cases.length>200);
 });
+
+// 1.1.16: a member sends only "1000" (no voice note waiting), then edits it to
+// "استغفار 1000". The edit is a normal report and must be counted once.
+test('PostgreSQL: a bare number later edited into a full report is accepted',{skip:!process.env.TEST_DATABASE_URL},async()=>{
+  const {Store}=await import('../src/db.ts');
+  const {randomBytes}=await import('node:crypto');
+  const {entries}=await import('../src/catalog.ts');
+  const store=new Store(process.env.TEST_DATABASE_URL!),group='bare-edit-'+randomBytes(6).toString('hex');
+  try{
+    await store.init();
+    const zero=Object.fromEntries(entries.map(e=>[e.id,0]));
+    await store.record({group,id:'seed',actor:'admin',admin:true,action:{type:'seed',counts:zero} as any});
+    await store.record({group,id:'num',actor:'bary',admin:false,action:{type:'voice_confirm',count:1000}});
+    assert.equal((await store.current(group)).counts.durood_pak,0);
+    await store.record({group,id:'e1',actor:'bary',admin:false,action:{type:'edit',target:'num',version:Date.now(),updates:[{id:'durood_pak',count:1000}]}});
+    assert.equal((await store.current(group)).counts.durood_pak,1000);
+    const rejected=(await store.pool.query("SELECT count(*)::int n FROM dastak_outbox WHERE group_id=$1 AND convert_from(body::bytea,'UTF8') LIKE '%قابلِ ترمیم نہیں%'",[group]).catch(()=>({rows:[{n:0}]}))).rows[0].n;
+    assert.equal(rejected,0);
+    await store.record({group,id:'e2',actor:'bary',admin:false,action:{type:'edit',target:'num',version:Date.now()+1000,updates:[{id:'durood_pak',count:1200}]}});
+    assert.equal((await store.current(group)).counts.durood_pak,1200,'second edit replaces, not adds');
+  }finally{await store.pool.end();}
+});

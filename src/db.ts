@@ -186,6 +186,9 @@ export class Store{
         const superseded=pending?(await c.query("SELECT 1 FROM dastak_events WHERE group_id=$1 AND period=$2 AND message_id<>$3 AND (actor=ANY($4::text[]) OR actor_aliases ?| $4::text[]) AND kind='add' AND created_at>$5 LIMIT 1",[m.group,s.period,m.id,actors,pending.created_at])).rowCount:0;
         if(!pending||superseded||await isRevokedBeforeReceipt(m.id)){
           // An isolated number must not be interpreted as a new recitation.
+          // Keep it as plain chat so the member can still edit it into a
+          // full report ("1000" → "استغفار 1000").
+          await c.query("UPDATE dastak_events SET kind='ignore' WHERE group_id=$1 AND message_id=$2 AND kind='voice_confirm'",[m.group,m.id]);
           return;
         }
         if(!pending.pending_until||pending.pending_until.getTime()<boundary.getTime()){
@@ -275,7 +278,7 @@ export class Store{
           // Revoke can arrive before its original report; retain a sender-bound
           // tombstone so a late original does not count a deleted reading.
           await c.query('INSERT INTO dastak_revocations(group_id,target_id,actor,actor_aliases,period) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',[m.group,a.target,m.actor,JSON.stringify(m.actorAliases||[]),s.period]);
-        }else if(!target||target.period!==s.period||target.undone||!['add','ignore','reply'].includes(target.kind)||![target.actor,...(target.actor_aliases||[])].some((id:string)=>actors.includes(id))){
+        }else if(!target||target.period!==s.period||target.undone||!['add','ignore','reply','voice_confirm'].includes(target.kind)||![target.actor,...(target.actor_aliases||[])].some((id:string)=>actors.includes(id))){
           if(a.type==='edit'||target?.kind==='add')reply='اصل رپورٹ موجودہ نشست میں قابلِ ترمیم نہیں؛ کوئی تعداد تبدیل نہیں ہوئی۔ ایڈمن سے رابطہ کریں۔';
         }else if(target.revoked){/* A deleted report is terminal. */}
         else if(a.type==='edit'&&Number(target.last_edit_at||0)>a.version){/* Out-of-order stale edit; no mutation. */}
