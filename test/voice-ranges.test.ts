@@ -77,7 +77,7 @@ test('Range endpoint or quantity disagreements never become partial updates or n
 
 test('Invalid ranges, incomplete ranges, plans, questions, ambiguous numbers and negation cannot reach AI',async()=>{
   const rejected=[
-    'سورہ ناس سے سورہ بقرہ تک','surah 114 to 2','surah 0 to 114','surah 2 to 115',
+    'surah 0 to 114','surah 2 to 115',
     'surah 2 to zero','surah 2 to 114 0 بار','surah 2 to 114 -2 بار',
     'surah 2 to 114 1.5 times','surah 2 to 114 1,2 times',
     exact+' 1 یا 2 بار','دو بار '+exact+' تین بار',exact+' تک',

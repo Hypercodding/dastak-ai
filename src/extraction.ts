@@ -16,8 +16,10 @@ const countValue=parseIntegerCount;
 function safe(n:number){return Number.isSafeInteger(n)&&n>0&&n<=MAX_COUNT;}
 const surahIds=entries.filter(e=>e.id.startsWith('surah_')).map(e=>e.id);
 export function expandSurahRange(startId:string,endId:string,count:number):Delta[]|null{
-  const start=surahIds.indexOf(startId),end=surahIds.indexOf(endId);
-  if(start<0||end<start||!safe(count))return null;
+  // Reading backwards ("سورہ ناس سے سورہ فاتحہ تک") covers the same Surahs.
+  let start=surahIds.indexOf(startId),end=surahIds.indexOf(endId);
+  if(end>=0&&end<start)[start,end]=[end,start];
+  if(start<0||end<0||!safe(count))return null;
   return surahIds.slice(start,end+1).map(id=>({id,count}));
 }
 // Parse a completed inclusive range as a *single semantic report*. Numeric

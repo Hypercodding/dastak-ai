@@ -248,3 +248,14 @@ test('Single Surah voice wording with a stray connector is not a range; real ran
   assert.deepEqual(structured('Surah Mulk to times')?.updates,[{id:'surah_067',count:2}]);
   assert.deepEqual(structured('Surah Ikhlas to bar')?.updates,[{id:'surah_112',count:2}]);
 });
+
+// 1.1.15: a backwards range covers the same Surahs.
+test('Backwards Surah range counts every Surah in it once',async()=>{
+  const {structured}=await import('../src/extraction.ts');
+  for(const t of ['سورہ ناس سے سورہ فاتحہ تک 1 بار','سورۃ الناس سے سورۃ الفاتحہ تک','surah 114 to 2']){
+    const r=structured(t);
+    assert.equal(r?.intent,'add',t);
+    assert.equal(r?.updates.length,t.includes('114 to 2')?113:114,t);
+    assert.ok(r?.updates.every(u=>u.count===1),t);
+  }
+});
