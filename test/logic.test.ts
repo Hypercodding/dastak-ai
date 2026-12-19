@@ -47,7 +47,9 @@ test('overlapping azkar must be independent',()=>{
 });
 test('counts are validated and bare common praise does not fast-path',()=>{
   assert.equal(structured('سبحان اللہ'),null);
-  assert.equal(structured('درود پاک - 500')?.intent,'clarify');
+  // v1.1.13: a spaced dash is a separator, not a minus sign; '-500' stays negative.
+  assert.deepEqual(structured('درود پاک - 500')?.updates,[{id:'durood_pak',count:500}]);
+  assert.equal(structured('درود پاک -500')?.intent,'clarify');
   assert.equal(structured('درود پاک 1.5')?.intent,'clarify');
   assert.throws(()=>validateExtraction({intent:'add',updates:[{id:'bogus',count:2}]}));
   assert.throws(()=>validateExtraction({intent:'add',updates:[{id:'durood_pak',count:-2}]}));
@@ -121,12 +123,13 @@ test('Inclusive Surah ranges expand deterministically, one count per Surah',()=>
   const expected=Array.from({length:35},(_,i)=>({id:'surah_'+String(i+2).padStart(3,'0'),count:1}));
   for(const text of ['surah baqra sa la kr surah yaseen tk 1 bar','surah baqarah se surah yaseen tak','سورۃ البقرۃ سے لے کر سورۃ یٰسٓ تک ایک بار','from surah baqarah to surah yaseen once'])assert.deepEqual(structured(text)?.updates,expected,text);
   assert.deepEqual(structured('surah baqra se surah yaseen tak 2 bar')?.updates,expected.map(k=>({...k,count:2})));
-  assert.equal(structured('surah yaseen se surah baqra tak 1 bar')?.intent,'clarify');
+  // 1.1.15: backwards range = Baqara..Yaseen (2..36), once each.
+  assert.equal(structured('surah yaseen se surah baqra tak 1 bar')?.updates.length,35);
   assert.equal(structured('Kal surah baqra se surah yaseen tak 1 bar parhunga'),null);
   assert.equal(structured('surah baqra se surah xyz tak 1 bar'),null);
   assert.equal(expandSurahRange('surah_001','surah_114',1)?.length,114);
   assert.deepEqual(validateExtraction({intent:'add',updates:[],ranges:[{startId:'surah_002',endId:'surah_036',count:1}]}).updates,expected);
-  assert.throws(()=>validateExtraction({intent:'add',updates:[],ranges:[{startId:'surah_036',endId:'surah_002',count:1}]}));
+  assert.equal(validateExtraction({intent:'add',updates:[],ranges:[{startId:'surah_036',endId:'surah_002',count:1}]}).updates.length,35);
   assert.equal(structured('surah fatiha to surah nas 1\nsurah fatiha to surah nas 1')?.updates.length,114);
   assert.equal(structured('surah fatiha to surah nas 1\nsurah fatiha to surah nas 1')?.updates[0].count,2);
 });

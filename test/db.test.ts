@@ -35,24 +35,32 @@ test('PostgreSQL: seed, admin enforcement, atomic concurrent increments, dedupli
     assert.equal((await store.current(group)).counts[customId],150);
     await send({type:'reset_request'},true);
     const oldToken=(await store.current(group)).reset_token!;
+    // v1.1.13: a member's report between /reset and /reset CODE no longer cancels
+    // the reset; it is archived with the week being closed and the admin is told.
+    const yaseenBefore=(await store.current(group)).counts.surah_036 as number;
     await send({type:'add',updates:[{id:'surah_036',count:1}]});
     await send({type:'reset_confirm',token:oldToken},true);
-    assert.equal((await store.current(group)).period,1);
+    assert.equal((await store.current(group)).period,2);
+    const archived=(await store.pool.query('SELECT counts FROM dastak_archive WHERE group_id=$1 AND period=1',[group])).rows[0].counts;
+    assert.equal(archived.surah_036,yaseenBefore+1);
+    assert.match((await store.pool.query("SELECT body FROM dastak_outbox WHERE group_id=$1 ORDER BY seq DESC LIMIT 1",[group])).rows[0].body,/1 اندراجات/u);
+    await send({type:'reset_confirm',token:oldToken},true);
+    assert.equal((await store.current(group)).period,2,'a used reset code cannot be reused');
     await send({type:'reset_request'},true);
     const token=(await store.current(group)).reset_token!;
     await send({type:'reset_confirm',token},true,'wrong','different-admin');
-    assert.equal((await store.current(group)).period,1);
-    await send({type:'reset_confirm',token},true);
     assert.equal((await store.current(group)).period,2);
+    await send({type:'reset_confirm',token},true);
+    assert.equal((await store.current(group)).period,3);
     assert.deepEqual((await store.current(group)).counts,zeroCounts((await store.current(group)).custom_items));
     assert.equal((await store.current(group)).counts[customId],0);
     assert.equal((await store.current(group)).custom_items.length,1);
-    const archive=(await store.pool.query('SELECT counts,custom_items FROM dastak_archive WHERE group_id=$1',[group])).rows[0];
+    const archive=(await store.pool.query('SELECT counts,custom_items FROM dastak_archive WHERE group_id=$1 AND period=1',[group])).rows[0];
     assert.equal(archive.counts.durood_pak,459181);
     assert.equal(archive.counts.surah_036,6);
     assert.equal(archive.counts[customId],150);assert.equal(archive.custom_items[0].label,'استغفار');
     await send({type:'reset_confirm',token},true);
-    assert.equal((await store.current(group)).period,2);
+    assert.equal((await store.current(group)).period,3);
     const out=await store.pending(group);assert.ok(out);
     await store.delivered(out!.seq);
     assert.notEqual((await store.pending(group))?.seq,out!.seq);
@@ -156,8 +164,13 @@ test('PostgreSQL voice clarification: actor binding, one-time linked answer, edi
     await send('pending2','alice',pending);
     await send('remove-pending','alice',{type:'delete',target:'pending2',version:Date.now()});
     await send('late-answer','alice',{type:'voice_confirm',count:50});assert.equal(await total(),5);
-    await send('expired','alice',pending,Date.now()-6*60_000);
+    // v1.1.13: the five minutes run from when the bot asks. Simulate an old question.
+    await send('expired','alice',pending);
+    await store.pool.query("UPDATE dastak_events SET pending_until=now()-interval '1 minute' WHERE group_id=$1 AND message_id='expired'",[group]);
     await send('expired-answer','alice',{type:'voice_confirm',count:88});assert.equal(await total(),5);
+    assert.match((await store.pool.query("SELECT body FROM dastak_outbox WHERE group_id=$1 AND message_id='expired-answer'",[group])).rows[0].body,/وقت/u);
+    await send('expired-again','alice',{type:'voice_confirm',count:88});
+    assert.equal((await store.pool.query("SELECT count(*)::int AS n FROM dastak_outbox WHERE group_id=$1 AND message_id='expired-again'",[group])).rows[0].n,0,'the expiry is explained once');
     await send('revoke-early','alice',{type:'delete',target:'voice-late',version:Date.now()});
     await send('voice-late','alice',pending);
     await send('answer-after-revoke','alice',{type:'voice_confirm',count:10});assert.equal(await total(),5);

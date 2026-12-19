@@ -1,0 +1,1622 @@
+[
+{
+"id": 1,
+"cat": "punjabi",
+"want": "durood_pak:100",
+"t": "درود پاک اک سو واری"
+},
+{
+"id": 2,
+"cat": "punjabi",
+"want": "durood_pak:500",
+"t": "درود شریف پنج سو واری پڑھیا"
+},
+{
+"id": 3,
+"cat": "punjabi",
+"want": "ayat_kursi:7",
+"t": "آیت الکرسی ست واری"
+},
+{
+"id": 4,
+"cat": "punjabi",
+"want": "durood_pak:100",
+"t": "darood pak ikk sau wari parheya"
+},
+{
+"id": 5,
+"cat": "punjabi",
+"want": "durood_pak:250",
+"t": "درود پاک دو سو پنجاہ"
+},
+{
+"id": 6,
+"cat": "punjabi",
+"want": "ayat_karima:125000",
+"t": "سوا لکھ آیت کریمہ"
+},
+{
+"id": 7,
+"cat": "punjabi",
+"want": "durood_pak:300",
+"t": "درود پاک تن سو"
+},
+{
+"id": 8,
+"cat": "punjabi",
+"want": "durood_pak:600",
+"t": "درود پاک چھے سو"
+},
+{
+"id": 9,
+"cat": "punjabi",
+"want": "durood_pak:800",
+"t": "درود پاک اٹھ سو"
+},
+{
+"id": 10,
+"cat": "punjabi",
+"want": "durood_pak:700",
+"t": "درود پاک ست سو واری"
+},
+{
+"id": 11,
+"cat": "punjabi",
+"want": "durood_pak:500",
+"t": "میں درود شریف پنج سو واری پڑھ لیا اے"
+},
+{
+"id": 12,
+"cat": "punjabi",
+"want": "surah_036:1",
+"t": "اج میں سورہ یسین اک واری پڑھی"
+},
+{
+"id": 13,
+"cat": "punjabi",
+"want": "ayat_karima:125000",
+"t": "میری بھین نے آیت کریمہ سوا لکھ پوری کر لئی اے"
+},
+{
+"id": 14,
+"cat": "punjabi",
+"want": "kalima_1:100",
+"t": "میں کلمہ طیبہ سو واری"
+},
+{
+"id": 16,
+"cat": "punjabi",
+"want": "durood_pak:1000",
+"t": "ہزار واری درود"
+},
+{
+"id": 17,
+"cat": "punjabi",
+"want": "durood_pak:500",
+"t": "ji darood pak 500 kr lea hai"
+},
+{
+"id": 18,
+"cat": "punjabi",
+"want": "durood_pak:500",
+"t": "darood pak 500 krlia"
+},
+{
+"id": 19,
+"cat": "punjabi",
+"want": "durood_pak:200",
+"t": "darood pak do sau wari"
+},
+{
+"id": 20,
+"cat": "punjabi",
+"want": "durood_pak:500",
+"t": "darood pak panj sau"
+},
+{
+"id": 21,
+"cat": "fraction",
+"want": "durood_pak:150",
+"t": "ڈیڑھ سو درود"
+},
+{
+"id": 22,
+"cat": "fraction",
+"want": "durood_pak:250",
+"t": "ڈھائی سو واری درود پاک"
+},
+{
+"id": 23,
+"cat": "fraction",
+"want": "durood_pak:175",
+"t": "پونے دو سو درود"
+},
+{
+"id": 24,
+"cat": "fraction",
+"want": "durood_pak:450",
+"t": "درود پاک ساڑھے چار سو"
+},
+{
+"id": 25,
+"cat": "fraction",
+"want": "durood_pak:1500",
+"t": "درود پاک دیڑھ ہزار"
+},
+{
+"id": 26,
+"cat": "fraction",
+"want": "durood_pak:1500",
+"t": "درود پاک ڈیڈھ ہزار"
+},
+{
+"id": 27,
+"cat": "fraction",
+"want": "durood_pak:2500",
+"t": "darood pak dhai hazar"
+},
+{
+"id": 28,
+"cat": "fraction",
+"want": "durood_pak:125",
+"t": "darood pak sawa sau"
+},
+{
+"id": 29,
+"cat": "fraction",
+"want": "durood_pak:175",
+"t": "darood pak paune do sau"
+},
+{
+"id": 30,
+"cat": "fraction",
+"want": "durood_pak:150",
+"t": "darood pak dairh sau"
+},
+{
+"id": 31,
+"cat": "format",
+"want": "durood_pak:500",
+"t": "درود پاک ۵۰۰"
+},
+{
+"id": 32,
+"cat": "format",
+"want": "durood_pak:500",
+"t": "درود پاک ٥٠٠"
+},
+{
+"id": 33,
+"cat": "format",
+"want": "durood_pak:1000",
+"t": "درود پاک 1,000"
+},
+{
+"id": 34,
+"cat": "format",
+"want": "durood_pak:1000",
+"t": "درود پاک 1k"
+},
+{
+"id": 35,
+"cat": "format",
+"want": "durood_pak:1500",
+"t": "درود پاک 1.5k"
+},
+{
+"id": 36,
+"cat": "format",
+"want": "durood_pak:200000",
+"t": "درود پاک 2 lac"
+},
+{
+"id": 37,
+"cat": "format",
+"want": "ask",
+"t": "درود پاک 100x5"
+},
+{
+"id": 38,
+"cat": "format",
+"want": "ask",
+"t": "درود پاک 5 x 100"
+},
+{
+"id": 39,
+"cat": "format",
+"want": "durood_pak:500",
+"t": "درود پاک (500)"
+},
+{
+"id": 40,
+"cat": "format",
+"want": "durood_pak:500",
+"t": "درود پاک:500✅"
+},
+{
+"id": 41,
+"cat": "format",
+"want": "durood_pak:500",
+"t": "درود پاک 500/-"
+},
+{
+"id": 42,
+"cat": "format",
+"want": "durood_pak:500",
+"t": "درود پاک پانچ سو (500)"
+},
+{
+"id": 43,
+"cat": "format",
+"want": "durood_pak:500",
+"t": "درود پاک 5 سو"
+},
+{
+"id": 44,
+"cat": "format",
+"want": "durood_pak:1500",
+"t": "درود پاک 1 ہزار 5 سو"
+},
+{
+"id": 45,
+"cat": "format",
+"want": "durood_pak:1000",
+"t": "درود پاک ہزار"
+},
+{
+"id": 46,
+"cat": "format",
+"want": "ask",
+"t": "درود پاک ہزاروں"
+},
+{
+"id": 47,
+"cat": "format",
+"want": "ask",
+"t": "درود پاک سینکڑوں بار"
+},
+{
+"id": 48,
+"cat": "format",
+"want": "durood_pak:100",
+"t": "درود پاک سو"
+},
+{
+"id": 49,
+"cat": "format",
+"want": "durood_pak:100",
+"t": "درود پاک ۱۰۰ بار"
+},
+{
+"id": 50,
+"cat": "spelling",
+"want": "durood_pak:500",
+"t": "drood shareef 500"
+},
+{
+"id": 51,
+"cat": "spelling",
+"want": "durood_pak:500",
+"t": "darud sharif 500"
+},
+{
+"id": 52,
+"cat": "spelling",
+"want": "durood_pak:500",
+"t": "durood e pak 500"
+},
+{
+"id": 53,
+"cat": "spelling",
+"want": "durood_pak:500",
+"t": "durod pak 500"
+},
+{
+"id": 54,
+"cat": "spelling",
+"want": "durood_pak:500",
+"t": "darood shareef 500"
+},
+{
+"id": 55,
+"cat": "spelling",
+"want": "durood_pak:500",
+"t": "درود شریف 500"
+},
+{
+"id": 56,
+"cat": "spelling",
+"want": "durood_pak:500",
+"t": "دُرود پاک 500"
+},
+{
+"id": 57,
+"cat": "spelling",
+"want": "durood_pak:500",
+"t": "درودپاک 500"
+},
+{
+"id": 58,
+"cat": "spelling",
+"want": "durood_pak:500",
+"t": "darood-e-pak 500"
+},
+{
+"id": 59,
+"cat": "spelling",
+"want": "ayat_kursi:7",
+"t": "ayatul kursi 7"
+},
+{
+"id": 60,
+"cat": "spelling",
+"want": "ayat_kursi:7",
+"t": "ayat al kursi 7"
+},
+{
+"id": 61,
+"cat": "spelling",
+"want": "ayat_kursi:7",
+"t": "aytal kursi 7"
+},
+{
+"id": 62,
+"cat": "spelling",
+"want": "ayat_kursi:7",
+"t": "ayat ul kursi 7"
+},
+{
+"id": 63,
+"cat": "spelling",
+"want": "ayat_kursi:7",
+"t": "آیۃ الکرسی 7"
+},
+{
+"id": 64,
+"cat": "spelling",
+"want": "ayat_kursi:7",
+"t": "آیت الکرسی شریف 7"
+},
+{
+"id": 65,
+"cat": "spelling",
+"want": "ayat_karima:1000",
+"t": "ayat e kareema 1000"
+},
+{
+"id": 66,
+"cat": "spelling",
+"want": "ayat_karima:1000",
+"t": "ayate karima 1000"
+},
+{
+"id": 67,
+"cat": "spelling",
+"want": "ayat_karima:1000",
+"t": "آیت کریمہ 1000"
+},
+{
+"id": 68,
+"cat": "spelling",
+"want": "ayat_karima:1000",
+"t": "آیتِ کریمہ 1000"
+},
+{
+"id": 69,
+"cat": "spelling",
+"want": "ayat_karima:1000",
+"t": "ayat-e-karima 1000"
+},
+{
+"id": 70,
+"cat": "spelling",
+"want": "kalima_1:100",
+"t": "kalma tayyaba 100"
+},
+{
+"id": 71,
+"cat": "spelling",
+"want": "kalima_1:100",
+"t": "pehla kalma 100"
+},
+{
+"id": 72,
+"cat": "spelling",
+"want": "kalima_1:100",
+"t": "کلمہ طیبہ 100"
+},
+{
+"id": 73,
+"cat": "spelling",
+"want": "kalima_1:100",
+"t": "کلمہ 100"
+},
+{
+"id": 74,
+"cat": "spelling",
+"want": "kalima_3:33",
+"t": "teesra kalma 33"
+},
+{
+"id": 75,
+"cat": "spelling",
+"want": "hawqala:100",
+"t": "la hol wala quwwat 100"
+},
+{
+"id": 76,
+"cat": "spelling",
+"want": "hawqala:100",
+"t": "lahol 100"
+},
+{
+"id": 77,
+"cat": "spelling",
+"want": "hawqala:100",
+"t": "لاحول 100"
+},
+{
+"id": 78,
+"cat": "spelling",
+"want": "hawqala:100",
+"t": "لا حول ولا قوۃ الا باللہ 100"
+},
+{
+"id": 79,
+"cat": "spelling",
+"want": "surah_036:1",
+"t": "surah yaseen 1"
+},
+{
+"id": 80,
+"cat": "spelling",
+"want": "surah_036:1",
+"t": "yasin sharif 1"
+},
+{
+"id": 81,
+"cat": "spelling",
+"want": "surah_036:1",
+"t": "سورۃ یس 1"
+},
+{
+"id": 82,
+"cat": "spelling",
+"want": "surah_036:1",
+"t": "یسین شریف 1"
+},
+{
+"id": 83,
+"cat": "spelling",
+"want": "surah_036:1",
+"t": "surah yasin 1"
+},
+{
+"id": 84,
+"cat": "spelling",
+"want": "surah_036:1",
+"t": "سورہ یاسین 1"
+},
+{
+"id": 85,
+"cat": "spelling",
+"want": "surah_055:1",
+"t": "surah rehman 1"
+},
+{
+"id": 86,
+"cat": "spelling",
+"want": "surah_055:1",
+"t": "surah rahman 1"
+},
+{
+"id": 87,
+"cat": "spelling",
+"want": "surah_055:1",
+"t": "سورہ رحمان 1"
+},
+{
+"id": 88,
+"cat": "spelling",
+"want": "surah_055:1",
+"t": "سورۃ الرحمن 1"
+},
+{
+"id": 89,
+"cat": "spelling",
+"want": "surah_056:1",
+"t": "surah waqia 1"
+},
+{
+"id": 90,
+"cat": "spelling",
+"want": "surah_056:1",
+"t": "surah waqiya 1"
+},
+{
+"id": 91,
+"cat": "spelling",
+"want": "surah_056:1",
+"t": "سورہ واقعہ 1"
+},
+{
+"id": 92,
+"cat": "spelling",
+"want": "surah_056:1",
+"t": "سورۃ الواقعہ 1"
+},
+{
+"id": 93,
+"cat": "spelling",
+"want": "surah_067:1",
+"t": "surah mulk 1"
+},
+{
+"id": 94,
+"cat": "spelling",
+"want": "surah_067:1",
+"t": "تبارک الذی 1"
+},
+{
+"id": 95,
+"cat": "spelling",
+"want": "surah_067:1",
+"t": "surah mulak 1"
+},
+{
+"id": 96,
+"cat": "spelling",
+"want": "surah_067:1",
+"t": "سورہ ملک 1"
+},
+{
+"id": 98,
+"cat": "spelling",
+"want": "surah_001:7",
+"t": "سورہ فاتحہ 7 بار"
+},
+{
+"id": 99,
+"cat": "spelling",
+"want": "hayy_qayyum:100",
+"t": "یا حی یا قیوم 100"
+},
+{
+"id": 100,
+"cat": "spelling",
+"want": "hayy_qayyum:100",
+"t": "ya hayyu ya qayyum 100"
+},
+{
+"id": 101,
+"cat": "spelling",
+"want": "hayy_qayyum:100",
+"t": "یاحی یاقیوم 100"
+},
+{
+"id": 102,
+"cat": "spelling",
+"want": "dhul_jalal:100",
+"t": "یا ذوالجلال والا کرام 100"
+},
+{
+"id": 103,
+"cat": "spelling",
+"want": "dua_jamila:1",
+"t": "دعائے جمیلہ 1"
+},
+{
+"id": 104,
+"cat": "spelling",
+"want": "durood_taj:11",
+"t": "درود تاج 11"
+},
+{
+"id": 105,
+"cat": "spelling",
+"want": "durood_tanjina:11",
+"t": "درود تنجینا 11"
+},
+{
+"id": 106,
+"cat": "spelling",
+"want": "talbiyah:100",
+"t": "تلبیہ 100"
+},
+{
+"id": 107,
+"cat": "spelling",
+"want": "talbiyah:100",
+"t": "لبیک اللھم لبیک 100"
+},
+{
+"id": 108,
+"cat": "spelling",
+"want": "subhan_bihamdihi:100",
+"t": "سبحان اللہ وبحمدہ 100"
+},
+{
+"id": 109,
+"cat": "spelling",
+"want": "subhan_bihamdihi:100",
+"t": "سبحان اللہ و بحمدہ سبحان اللہ العظیم 100"
+},
+{
+"id": 110,
+"cat": "spelling",
+"want": "allahus_samad:100",
+"t": "اللہ الصمد 100"
+},
+{
+"id": 111,
+"cat": "spelling",
+"want": "inna_lillah:100",
+"t": "انا للہ وانا الیہ راجعون 100 بار"
+},
+{
+"id": 112,
+"cat": "spelling",
+"want": "subhanallah:100",
+"t": "سبحان اللہ 100 بار"
+},
+{
+"id": 114,
+"cat": "qul",
+"want": "surah_109:3,surah_112:3,surah_113:3,surah_114:3",
+"t": "چاروں قل 3 بار"
+},
+{
+"id": 115,
+"cat": "qul",
+"want": "surah_109:3,surah_112:3,surah_113:3,surah_114:3",
+"t": "char qul 3 bar"
+},
+{
+"id": 116,
+"cat": "qul",
+"want": "surah_112:3,surah_113:3,surah_114:3",
+"t": "تینوں قل 3 بار"
+},
+{
+"id": 118,
+"cat": "qul",
+"want": "surah_112:3",
+"t": "قل ھو اللہ 3 بار"
+},
+{
+"id": 119,
+"cat": "filler",
+"want": "durood_pak:500",
+"t": "السلام علیکم درود پاک پانچ سو جزاک اللہ"
+},
+{
+"id": 120,
+"cat": "filler",
+"want": "durood_pak:100",
+"t": "بسم اللہ، درود پاک سو بار الحمدللہ"
+},
+{
+"id": 121,
+"cat": "filler",
+"want": "durood_pak:1000",
+"t": "الحمدللہ میں نے آج درود پاک ہزار بار پڑھا"
+},
+{
+"id": 122,
+"cat": "filler",
+"want": "silent",
+"t": "ماشاءاللہ سبحان اللہ"
+},
+{
+"id": 123,
+"cat": "filler",
+"want": "silent",
+"t": "جزاک اللہ سب کو"
+},
+{
+"id": 124,
+"cat": "filler",
+"want": "silent",
+"t": "اللہ اکبر"
+},
+{
+"id": 125,
+"cat": "filler",
+"want": "silent",
+"t": "اللہ آپ کو جزا دے"
+},
+{
+"id": 126,
+"cat": "filler",
+"want": "silent",
+"t": "ان شاء اللہ کل پڑھوں گی"
+},
+{
+"id": 127,
+"cat": "filler",
+"want": "silent",
+"t": "انا للہ وانا الیہ راجعون"
+},
+{
+"id": 129,
+"cat": "filler",
+"want": "silent",
+"t": "آمین ثم آمین"
+},
+{
+"id": 130,
+"cat": "filler",
+"want": "silent",
+"t": "الحمدللہ سب ٹھیک ہے"
+},
+{
+"id": 131,
+"cat": "people",
+"want": "durood_pak:500",
+"t": "میری امی نے درود پاک 500 پڑھا"
+},
+{
+"id": 132,
+"cat": "people",
+"want": "ask",
+"t": "میں نے 300 اور بیٹی نے 200 درود پاک"
+},
+{
+"id": 133,
+"cat": "people",
+"want": "ask",
+"t": "ہم دونوں نے سو سو بار درود پاک"
+},
+{
+"id": 134,
+"cat": "unit",
+"want": "ask",
+"t": "درود پاک 5 تسبیح"
+},
+{
+"id": 135,
+"cat": "unit",
+"want": "ask",
+"t": "ایک تسبیح استغفار"
+},
+{
+"id": 136,
+"cat": "unit",
+"want": "ask",
+"t": "آیت کریمہ ایک ختم"
+},
+{
+"id": 137,
+"cat": "unit",
+"want": "para:1",
+"t": "ایک پارہ"
+},
+{
+"id": 138,
+"cat": "unit",
+"want": "para:1",
+"t": "تیسواں پارہ پڑھا"
+},
+{
+"id": 139,
+"cat": "unit",
+"want": "quran:1",
+"t": "قرآن پاک ختم کیا"
+},
+{
+"id": 140,
+"cat": "unit",
+"want": "ask",
+"t": "آدھا پارہ"
+},
+{
+"id": 141,
+"cat": "unit",
+"want": "ask",
+"t": "سورہ یٰسین آدھی"
+},
+{
+"id": 143,
+"cat": "time",
+"want": "ask",
+"t": "صبح درود پاک 100 شام کو 200"
+},
+{
+"id": 144,
+"cat": "time",
+"want": "ask",
+"t": "کل کا درود پاک 500 اور آج کا 300"
+},
+{
+"id": 145,
+"cat": "time",
+"want": "ask",
+"t": "11 بجے درود پاک پڑھا"
+},
+{
+"id": 146,
+"cat": "time",
+"want": "ask",
+"t": "درود پاک 3 دن سے روز 100"
+},
+{
+"id": 147,
+"cat": "total",
+"want": "ask",
+"t": "اب تک ٹوٹل درود پاک 5000 ہو گیا"
+},
+{
+"id": 149,
+"cat": "question",
+"want": "silent",
+"t": "درود پاک کتنا ہو گیا؟"
+},
+{
+"id": 150,
+"cat": "question",
+"want": "silent",
+"t": "سب نے سورہ ملک پڑھ لی؟"
+},
+{
+"id": 151,
+"cat": "question",
+"want": "silent",
+"t": "کیا میں درود ابراہیمی پڑھ سکتی ہوں"
+},
+{
+"id": 152,
+"cat": "instruction",
+"want": "silent",
+"t": "آج سب درود پاک 100 بار پڑھیں"
+},
+{
+"id": 153,
+"cat": "instruction",
+"want": "silent",
+"t": "سب بہنیں سورہ یسین پڑھ لیں"
+},
+{
+"id": 154,
+"cat": "negative",
+"want": "silent",
+"t": "میں سو گیا تھا درود پاک نہیں پڑھا"
+},
+{
+"id": 155,
+"cat": "negative",
+"want": "silent",
+"t": "درود پاک نہیں پڑھا"
+},
+{
+"id": 157,
+"cat": "ambiguous",
+"want": "ask",
+"t": "آیت الکرسی دو تین بار"
+},
+{
+"id": 158,
+"cat": "ambiguous",
+"want": "ask",
+"t": "درود پاک چار پانچ سو"
+},
+{
+"id": 160,
+"cat": "correction",
+"want": "ask",
+"t": "درود پاک دو سو، نہیں تین سو"
+},
+{
+"id": 161,
+"cat": "correction",
+"want": "ask",
+"t": "درود پاک پانچ سو، سوری چار سو"
+},
+{
+"id": 162,
+"cat": "multi",
+"want": "durood_pak:500,ayat_kursi:7,surah_067:1",
+"t": "درود پاک 500\nآیت الکرسی 7\nسورہ ملک 1"
+},
+{
+"id": 163,
+"cat": "multi",
+"want": "durood_pak:500,ayat_kursi:7,surah_067:1",
+"t": "درود پاک 500 آیت الکرسی 7 سورہ ملک 1"
+},
+{
+"id": 164,
+"cat": "multi",
+"want": "durood_pak:500,ayat_kursi:7,surah_067:1",
+"t": "درود پاک 500، آیت الکرسی 7، سورہ ملک"
+},
+{
+"id": 165,
+"cat": "multi",
+"want": "durood_pak:500,ayat_kursi:7",
+"t": "500 درود پاک 7 آیت الکرسی"
+},
+{
+"id": 166,
+"cat": "multi",
+"want": "durood_pak:100,ayat_kursi:100",
+"t": "درود پاک اور آیت الکرسی 100 100 بار"
+},
+{
+"id": 168,
+"cat": "multi",
+"want": "surah_036:1,surah_067:1,surah_055:1",
+"t": "سورہ یسین، سورہ ملک، سورہ رحمان"
+},
+{
+"id": 169,
+"cat": "range",
+"want": "48 items surah_067:1,surah_068:1…",
+"t": "سورہ ملک سے سورہ ناس تک"
+},
+{
+"id": 170,
+"cat": "range",
+"want": "114 items surah_001:1,surah_002:1…",
+"t": "سورہ ناس سے فاتحہ تک ایک بار"
+},
+{
+"id": 173,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"بیٹا کھانا کھا لو",
+"بیٹا کھانا کھا لو"
+]
+},
+{
+"id": 174,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"آج موسم بہت اچھا ہے",
+"آج موسم بہت اچھا ہے"
+]
+},
+{
+"id": 175,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"ابو کی طبیعت ٹھیک نہیں دعا کریں",
+"ابو کی طبیعت ٹھیک نہیں دعا کریں"
+]
+},
+{
+"id": 176,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"میں نے سنا ہے درود پاک پڑھنے کی بہت فضیلت ہے",
+"میں نے سنا ہے درود پاک پڑھنے کی بہت فضیلت ہے"
+]
+},
+{
+"id": 177,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"سورہ ملک رات کو پڑھنی چاہیے",
+"سورہ ملک رات کو پڑھنی چاہیے"
+]
+},
+{
+"id": 178,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"کل جمعہ ہے درود پاک زیادہ پڑھیں",
+"کل جمعہ ہے درود پاک زیادہ پڑھیں"
+]
+},
+{
+"id": 179,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"مجھے آیت الکرسی یاد نہیں",
+"مجھے آیت الکرسی یاد نہیں"
+]
+},
+{
+"id": 180,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"اللہ اکبر اللہ اکبر اللہ اکبر",
+"اللہ اکبر اللہ اکبر اللہ اکبر"
+]
+},
+{
+"id": 181,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"قل ھو اللہ احد اللہ الصمد لم یلد ولم یولد",
+"قل ھو اللہ احد اللہ الصمد لم یلد ولم یولد"
+]
+},
+{
+"id": 182,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"اللہم صل علی محمد وعلی آل محمد",
+"اللہم صل علی محمد وعلی آل محمد"
+]
+},
+{
+"id": 183,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"ہیلو ہیلو آواز آ رہی ہے",
+"ہیلو ہیلو آواز آ رہی ہے"
+]
+},
+{
+"id": 184,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"بس ٹھیک ہے پھر بعد میں بات کرتے ہیں",
+"بس ٹھیک ہے پھر بعد میں بات کرتے ہیں"
+]
+},
+{
+"id": 185,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"درود پاک کون کون پڑھ رہا ہے",
+"درود پاک کون کون پڑھ رہا ہے"
+]
+},
+{
+"id": 186,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"سورہ یسین کتنی لمبی ہے",
+"سورہ یسین کتنی لمبی ہے"
+]
+},
+{
+"id": 187,
+"cat": "voice-chat",
+"want": "silent",
+"v": [
+"2 بجے سب آن لائن ہو جانا",
+"2 بجے سب آن لائن ہو جانا"
+]
+},
+{
+"id": 188,
+"cat": "voice-cut",
+"want": "ask-count",
+"v": [
+"درود پاک پانچ",
+"درود پاک پانچ سو"
+]
+},
+{
+"id": 189,
+"cat": "voice-cut",
+"want": "ask-count",
+"v": [
+"درود پاک",
+"درود پاک"
+]
+},
+{
+"id": 190,
+"cat": "voice-cut",
+"want": "ask",
+"v": [
+"پانچ سو",
+"پانچ سو"
+]
+},
+{
+"id": 191,
+"cat": "voice-cut",
+"want": "ayat_kursi:7",
+"v": [
+"آیت الکرسی سات ب",
+"آیت الکرسی سات بار"
+]
+},
+{
+"id": 192,
+"cat": "voice-cut",
+"want": "ask-count",
+"v": [
+"السلام علیکم درود پاک",
+"السلام علیکم درود پاک سو"
+]
+},
+{
+"id": 193,
+"cat": "voice-cut",
+"want": "ask",
+"v": [
+"ک پانچ سو بار",
+"پاک پانچ سو بار"
+]
+},
+{
+"id": 194,
+"cat": "voice-cut",
+"want": "durood_pak:500",
+"v": [
+"درود پاک پانچ سو",
+"درود پاک 500"
+]
+},
+{
+"id": 195,
+"cat": "voice-cut",
+"want": "durood_pak:100",
+"v": [
+"درود پاک سو",
+"درود پاک سو بار"
+]
+},
+{
+"id": 196,
+"cat": "voice-cut",
+"want": "durood_pak:500",
+"v": [
+"در ود پاک پانچ سو",
+"درود پاک پانچ سو"
+]
+},
+{
+"id": 197,
+"cat": "voice-pb",
+"want": "durood_pak:500",
+"v": [
+"درود شریف پنج سو واری",
+"درود شریف پنج سو واری"
+]
+},
+{
+"id": 198,
+"cat": "voice-pb",
+"want": "durood_pak:1000",
+"v": [
+"میں درود پاک اک ہزار واری پڑھیا اے",
+"میں درود پاک ایک ہزار واری پڑھیا ہے"
+]
+},
+{
+"id": 199,
+"cat": "voice-pb",
+"want": "ayat_karima:125000",
+"v": [
+"جی میں نے آیت کریمہ سوا لکھ مکمل کر لی",
+"جی میں نے آیت کریمہ سوا لاکھ مکمل کر لی"
+]
+},
+{
+"id": 200,
+"cat": "voice-pb",
+"want": "surah_036:1",
+"v": [
+"سورت یسین اک واری",
+"سورۃ یسین ایک واری"
+]
+},
+{
+"id": 201,
+"cat": "voice-pb",
+"want": "kalima_1:100",
+"v": [
+"کلمہ شریف سو واری",
+"کلمہ شریف سو واری"
+]
+},
+{
+"id": 202,
+"cat": "voice-pb",
+"want": "durood_pak:500",
+"v": [
+"darood pak paanch sau",
+"درود پاک پانچ سو"
+]
+},
+{
+"id": 203,
+"cat": "voice-pb",
+"want": "durood_pak:1000",
+"v": [
+"میں ہزار درود پڑھ لیا",
+"میں ہزار درود پڑھ لیا"
+]
+},
+{
+"id": 205,
+"cat": "voice-filler",
+"want": "durood_pak:500",
+"v": [
+"السلام علیکم باجی میں نے درود پاک پانچ سو پڑھ لیا ہے جزاک اللہ",
+"السلام علیکم باجی میں نے درود پاک پانچ سو پڑھ لیا ہے جزاک اللہ"
+]
+},
+{
+"id": 206,
+"cat": "voice-filler",
+"want": "durood_pak:100",
+"v": [
+"بسم اللہ الرحمن الرحیم درود پاک سو بار",
+"بسم اللہ الرحمن الرحیم درود پاک سو بار"
+]
+},
+{
+"id": 207,
+"cat": "voice-filler",
+"want": "ayat_kursi:7",
+"v": [
+"الحمدللہ آیت الکرسی سات بار پڑھی",
+"الحمدللہ آیت الکرسی سات بار پڑھی"
+]
+},
+{
+"id": 208,
+"cat": "voice-correct",
+"want": "ask",
+"v": [
+"درود پاک دو سو نہیں نہیں تین سو",
+"درود پاک دو سو نہیں نہیں تین سو"
+]
+},
+{
+"id": 209,
+"cat": "voice-correct",
+"want": "ask",
+"v": [
+"درود پاک دو دو سو",
+"درود پاک دو سو"
+]
+},
+{
+"id": 210,
+"cat": "voice-correct",
+"want": "ask",
+"v": [
+"آیت کریمہ ہزار ایک ہزار",
+"آیت کریمہ ہزار ایک ہزار"
+]
+},
+{
+"id": 211,
+"cat": "voice-num",
+"want": "durood_pak:300",
+"v": [
+"درود پاک تین سو",
+"درود پاک 3 سو"
+]
+},
+{
+"id": 212,
+"cat": "voice-num",
+"want": "ask-count",
+"v": [
+"درود پاک تیس",
+"درود پاک تین سو"
+]
+},
+{
+"id": 213,
+"cat": "voice-num",
+"want": "ask-count",
+"v": [
+"درود پاک سات سو",
+"درود پاک ساٹھ سو"
+]
+},
+{
+"id": 214,
+"cat": "voice-num",
+"want": "ask-count",
+"v": [
+"درود پاک ستر",
+"درود پاک سترہ"
+]
+},
+{
+"id": "r1",
+"cat": "guard",
+"want": "ask",
+"t": "میں نے درود پاک 500 پڑھا، کل نہیں پڑھ سکی تھی"
+},
+{
+"id": "r2",
+"cat": "guard",
+"want": "ask",
+"t": "آج 500 درود پاک پڑھ لیا، ان شاء اللہ کل اور پڑھوں گی"
+},
+{
+"id": "r3",
+"cat": "guard",
+"want": "surah_050:1",
+"t": "سورہ ق"
+},
+{
+"id": "r4",
+"cat": "guard",
+"want": "surah_050:1",
+"t": "میں نے سورہ ق پڑھی"
+},
+{
+"id": "r5",
+"cat": "guard",
+"want": "surah_038:1",
+"t": "سورہ ص 1"
+},
+{
+"id": "r8",
+"cat": "guard",
+"want": "surah_002:3",
+"t": "سورہ 2 3 بار"
+},
+{
+"id": "r9",
+"cat": "guard",
+"want": "para:1",
+"t": "پارہ نمبر 5"
+},
+{
+"id": "r10",
+"cat": "guard",
+"want": "35 items surah_002:2,surah_003:2…",
+"t": "surah 2 to 36 2 bar"
+},
+{
+"id": "r12",
+"cat": "guard",
+"want": "durood_pak:1000",
+"t": "درود پاک 1 ہزار"
+},
+{
+"id": "r13",
+"cat": "guard",
+"want": "ayat_karima:125000",
+"t": "سوا لاکھ آیت کریمہ مکمل"
+},
+{
+"id": "r14",
+"cat": "guard",
+"want": "silent",
+"t": "اک سو"
+},
+{
+"id": "r15",
+"cat": "guard",
+"want": "silent",
+"t": "تن من دھن سے دعا"
+},
+{
+"id": "r16",
+"cat": "guard",
+"want": "silent",
+"t": "اٹھ جاؤ نماز کا وقت ہے"
+},
+{
+"id": "r17",
+"cat": "guard",
+"want": "surah_036:7",
+"t": "سورہ یسین 7 بار"
+},
+{
+"id": "r18",
+"cat": "guard",
+"want": "quran:1",
+"t": "قرآن پاک ختم ہو گیا الحمدللہ"
+},
+{
+"id": "r19",
+"cat": "guard",
+"want": "quran:1",
+"t": "ختم قرآن"
+},
+{
+"id": "r20",
+"cat": "guard",
+"want": "surah_067:1",
+"t": "میری امی نے سورہ ملک پڑھی"
+},
+{
+"id": "r23",
+"cat": "guard",
+"want": "durood_pak:100",
+"t": "صبح 100 درود پاک"
+},
+{
+"id": "r24",
+"cat": "guard",
+"want": "durood_pak:100",
+"t": "درود پاک 100 الحمدللہ"
+},
+{
+"id": "r25",
+"cat": "guard",
+"want": "alhamdulillah:100",
+"t": "الحمدللہ 100"
+},
+{
+"id": "r26",
+"cat": "guard",
+"want": "bismillah:786",
+"t": "بسم اللہ 786"
+},
+{
+"id": "r28",
+"cat": "guard",
+"want": "hawqala:100",
+"t": "لاحول ولا قوۃ الا باللہ 100"
+},
+{
+"id": "r29",
+"cat": "guard",
+"want": "kalima_1:100",
+"t": "کلمہ طیبہ 100"
+},
+{
+"id": "r30",
+"cat": "guard",
+"want": "kalima_2:100",
+"t": "دوسرا کلمہ 100"
+},
+{
+"id": "r31",
+"cat": "guard",
+"want": "talbiyah:100",
+"t": "لبیک 100"
+},
+{
+"id": "r33",
+"cat": "village",
+"want": "durood_pak:1000",
+"t": "باجی میں نے درود پاک ہزار کر لیا"
+},
+{
+"id": "r35",
+"cat": "village",
+"want": "durood_pak:300",
+"t": "آپی 300 درود شریف"
+},
+{
+"id": "r36",
+"cat": "village",
+"want": "durood_pak:300",
+"t": "درود شریف تین سو مکمل"
+},
+{
+"id": "r38",
+"cat": "village",
+"want": "kalima_1:200",
+"t": "میں نے کلمہ دو سو واری پڑھیا"
+},
+{
+"id": "r39",
+"cat": "village",
+"want": "durood_pak:1100",
+"t": "darood shareef 1100 krlia ji"
+},
+{
+"id": "r40",
+"cat": "village",
+"want": "ayat_karima:1100",
+"t": "آیت کریمہ گیارہ سو"
+},
+{
+"id": "r42",
+"cat": "village",
+"want": "durood_pak:500",
+"t": "درود پاک 500 ہو گیا"
+},
+{
+"id": "r43",
+"cat": "voice2",
+"want": "durood_pak:500",
+"v": [
+"ہاں جی درود پاک پانچ سو",
+"جی درود پاک پانچ سو"
+]
+},
+{
+"id": "r44",
+"cat": "voice2",
+"want": "ask",
+"v": [
+"میں نے درود پاک پانچ سو پڑھ لیا ہے باقی کل پڑھوں گی",
+"میں نے درود پاک پانچ سو پڑھ لیا ہے باقی کل پڑھوں گی"
+]
+},
+{
+"id": "r45",
+"cat": "voice2",
+"want": "silent",
+"v": [
+"آپ سب سورہ ملک ضرور پڑھا کریں",
+"آپ سب سورہ ملک ضرور پڑھا کریں"
+]
+},
+{
+"id": "r46",
+"cat": "voice2",
+"want": "surah_067:1",
+"v": [
+"سورہ ملک",
+"سورہ ملک"
+]
+},
+{
+"id": "r47",
+"cat": "voice2",
+"want": "surah_067:1",
+"v": [
+"سورہ ملک ایک دفعہ",
+"سورہ ملک ایک دفعہ"
+]
+},
+{
+"id": "r48",
+"cat": "voice2",
+"want": "surah_050:1",
+"v": [
+"سورہ ق",
+"سورہ ق"
+]
+},
+{
+"id": "r49",
+"cat": "voice2",
+"want": "durood_pak:300",
+"v": [
+"درود پاک تین سو مکمل الحمدللہ",
+"درود پاک تین سو مکمل الحمدللہ"
+]
+},
+{
+"id": "r50",
+"cat": "voice2",
+"want": "durood_pak:150",
+"v": [
+"درود پاک ڈیڑھ سو",
+"درود پاک دیڑھ سو"
+]
+},
+{
+"id": "r51",
+"cat": "voice2",
+"want": "kalima_1:100",
+"v": [
+"کلمہ سو بار",
+"کلمہ 100 بار"
+]
+},
+{
+"id": "r52",
+"cat": "voice2",
+"want": "ayat_karima:125000",
+"v": [
+"آیت کریمہ سوا لکھ",
+"آیت کریمہ سوا لاکھ"
+]
+},
+{
+"id": "r53",
+"cat": "voice2",
+"want": "ask",
+"v": [
+"بیٹا ٹی وی بند کرو درود پاک پڑھ رہی ہوں",
+"بیٹا ٹی وی بند کرو درود پاک پڑھ رہی ہوں"
+]
+}
+]

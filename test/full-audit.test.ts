@@ -26,7 +26,9 @@ test('Number words, South Asian scales, shorthand, formatting and multiple repor
   assert.equal(structured('three quls 2')?.updates.length,3);
 });
 test('Conservative treatment of invalid, ambiguous, copied and reversed reports',()=>{
-  for(const text of ['para 5','darood 11-12','darood 2.5','darood 0','darood -10','darood 1,2','1. سورۃ الفاتحہ=263','surah 114 to 1','surah 0 to 36'])assert.equal(structured(text)?.intent,'clarify',text);
+  for(const text of ['para 5','darood 11-12','darood 2.5','darood 0','darood -10','darood 1,2','1. سورۃ الفاتحہ=263','surah 0 to 36'])assert.equal(structured(text)?.intent,'clarify',text);
+  // 1.1.15: a backwards range is the same Surahs read in reverse order.
+  assert.equal(structured('surah 114 to 1')?.updates.length,114);
   assert.equal(structured(render(sampleCounts()))?.intent,'ignore');
   assert.equal(structured(render(sampleCounts()),true)?.intent,'clarify');
   assert.equal(command('/set darood=1,2').type,'reply');

@@ -21,7 +21,7 @@ const message=(text:string):Action=>({type:'reply',text});
 export function command(text:string,quotedText?:string,quotedId?:string,custom:CustomZikr[]=[]):Command{
   const raw=text.trim();
   if(!raw.startsWith('/'))return {type:'extract',text:raw,explicit:false};
-  const m=/^\/(\w+)(?:\s+([\s\S]*))?$/u.exec(raw);
+  const m=/^\/\s*(\w+)(?:\s+([\s\S]*))?$/u.exec(raw);
   if(!m)return message('کمانڈ درست نہیں۔ /help');
   const verb=m[1].toLowerCase(),arg=m[2]?.trim()||'';
   switch(verb){
