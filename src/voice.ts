@@ -1,4 +1,4 @@
-import {normalize,isSnapshot,MAX_COUNT,byId,knownId,validNewZikr,parseIntegerCount,type CustomZikr,type NewZikr} from './catalog.ts';
+import {normalize,isSnapshot,MAX_COUNT,byId,knownId,validNewZikr,parseIntegerCount,mentionsCatalog,type CustomZikr,type NewZikr} from './catalog.ts';
 import {structured,splitReportLines,parseSurahRange,looksLikeSurahRange,numberedSurah,markedSurah,groupedQuls,type Extraction,type OpenAIExtractor} from './extraction.ts';
 import {normalizeSpokenNumbers} from './numbers.ts';
 export {normalizeSpokenNumbers} from './numbers.ts';
@@ -16,9 +16,14 @@ export function explicitQuantities(text:string){
   }
   return amounts;
 }
+// A reply to "how many?" may be "100", "جی 100", "100 بار پڑھا", "ji 100 done".
+// A lone "سو" is not accepted: it is also an everyday Urdu word.
+const ackWord=/^(?:جی\s+ہاں|جی\s+جی|جی|ہاں\s+جی|ہاں|ہانجی|ji\s+haan|ji|jee|haan|han|yes|ok|okay|اوکے)[\s،,!.:]+/iu;
+const doneWord=/\s+(?:پڑھا ہے|پڑھی ہے|پڑھے ہیں|پڑھ لیا ہے|پڑھ لی ہے|پڑھ لیا|پڑھ لی|پڑھا|پڑھی|پڑھے|مکمل|parha hai|parhi hai|parh liya|parh li|parha|parhi|done|complete)$/iu;
 export function countOnly(text:string,allowZero=false):number|null{
-  const clean=normalizeSpokenNumbers(text).trim().replace(/[۔.!]+$/u,'').trim();
-  const m=/^([0-9]+(?:[,،٬][0-9]+)*)(?:\s*(?:مرتبہ|بار|دفعہ|دفعا|times?|bar|baar|dafa|dafaa|martaba))?$/iu.exec(clean);
+  if(/^\s*(?:سو|sau|so)\s*[۔.!]*\s*$/iu.test(text))return null;
+  const clean=normalizeSpokenNumbers(text).trim().replace(/[۔.!]+$/u,'').trim().replace(ackWord,'').replace(doneWord,'').trim();
+  const m=/^([0-9]+(?:[,،٬][0-9]+)*)(?:\s*(?:مرتبہ|مرتبے|بار|دفعہ|دفعا|times?|bar|baar|dafa|dafaa|martaba))?$/iu.exec(clean);
   if(!m)return null;
   const n=parseIntegerCount(m[1]);return Number.isSafeInteger(n)&&n>=(allowZero?0:1)&&n<=MAX_COUNT?n:null;
 }
@@ -50,12 +55,20 @@ function exactVoiceLine(line:string,custom:CustomZikr[]):boolean{
   return qty.size>0&&[...parsed.updates,...(parsed.newItems||[])].every(u=>qty.has(u.count));
 }
 type Evidence={normalized:string;qty:Set<number>;raw:Extraction;verified:Extraction;invalid?:boolean};
-async function inspect(ai:VoiceAI,text:string,custom:CustomZikr[]):Promise<Evidence>{
+// Speech-to-text often puts ؟ on an ordinary sentence. Only a real question
+// word makes a voice note a question (chat, no reply).
+const questionWord=/(?:^|\s)(?:کیا|کتنا|کتنی|کتنے|کب|کیوں|کیسے|کیسی|کیسا|کون|کہاں|kya|kitna|kitni|kitne|kab|kaise|kaisi|kyun|kaun|kahan|how|what|when|why|who)(?:\s|$|[؟?])/iu;
+async function inspect(ai:VoiceAI,input:string,custom:CustomZikr[]):Promise<Evidence>{
+  const ignoredX:Extraction={intent:'ignore',updates:[]};
+  if(/[?؟]/u.test(input)&&questionWord.test(input)){const normalized=normalizeSpokenNumbers(input);return {normalized,qty:explicitQuantities(normalized),raw:ignoredX,verified:ignoredX};}
+  const text=input.replace(/[?؟]/gu,' ');
   const normalized=normalizeSpokenNumbers(text),qty=explicitQuantities(normalized);
   if(!text.trim()||text.trim().startsWith('/'))return {normalized,qty,raw:clarify,verified:clarify};
-  if(isSnapshot(text)){const ignored:Extraction={intent:'ignore',updates:[]};return {normalized,qty,raw:ignored,verified:ignored};}
-  const direct=structured(normalized,false,custom);
-  if(direct?.intent==='clarify'||/[?؟]/u.test(normalized))return {normalized,qty,raw:clarify,verified:clarify,invalid:true};
+  if(isSnapshot(text))return {normalized,qty,raw:ignoredX,verified:ignoredX};
+  const parsed=structured(normalized,false,custom);
+  // A name with no count is a pending report, not an invalid one.
+  const direct=parsed?.reason==='needs_count'?null:parsed;
+  if(direct?.intent==='clarify')return {normalized,qty,raw:clarify,verified:clarify,invalid:true};
   // For a name-only clip, recognize an exact specific known zikr as a
   // possible pending report, but never assign its count without confirmation.
   const nameOnly=qty.size===0?structured(normalized,true,custom):null;
@@ -97,7 +110,18 @@ export async function strictVoiceTranscript(ai:VoiceAI,text:string,custom:Custom
 function signature(x:Extraction){
   return JSON.stringify({intent:x.intent,updates:x.updates.map(u=>[u.id,u.count]).sort(),newItems:(x.newItems||[]).map(u=>[normalize(u.label),u.count]).sort()});
 }
+// A voice note is treated as a possible report only if it names something
+// from the list (or a Surah/Qul/para word), or says a count with a reading
+// word. Everything else is group conversation: no AI call and no reply.
+export function voiceLooksLikeReport(text:string,custom:CustomZikr[]=[]):boolean{
+  if(mentionsCatalog(text,custom)||confusableVerse(text))return true;
+  const n=normalizeSpokenNumbers(text);
+  if(!/\d/u.test(n)||/(?:بجے|baje|منٹ|minute|تاریخ|روپے|rupees?)/iu.test(n))return false;
+  // A short "name + number" note (an unlisted zikr) still counts as a report.
+  return /(?:پڑھ|تلاوت|مرتبہ|مرتبے|بار|دفعہ|parh|padh|times|bar|martaba|dafa|recite|read)/iu.test(n)||n.trim().split(/\s+/u).length<=6;
+}
 export async function decideVoice(ai:VoiceAI,transcripts:[string,string],custom:CustomZikr[]=[]):Promise<VoiceDecision>{
+  if(!transcripts.some(t=>voiceLooksLikeReport(t,custom)))return {extraction:{intent:'ignore',updates:[],reason:'chat'}};
   // Even agreement on an ending is not reliable for this observed phrase.
   // Never suggest one choice and then accept a bare number as confirmation.
   if(transcripts.some(confusableVerse))return {extraction:clarify,clarification:verseClarification};

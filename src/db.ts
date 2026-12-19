@@ -2,7 +2,7 @@ import {confusableVerse,verseClarification} from './devotional.ts';
 import pg from 'pg';
 import type {PoolClient} from 'pg';
 import {randomBytes} from 'node:crypto';
-import {render, zeroCounts, applyDeltas, byId, knownId, mergeNewZikr, MAX_COUNT, type Counts, type Delta, type CustomZikr, type NewZikr} from './catalog.ts';
+import {render, zeroCounts, applyDeltas, byId, entries, knownId, mergeNewZikr, MAX_COUNT, type Counts, type Delta, type CustomZikr, type NewZikr} from './catalog.ts';
 import {applyVoiceCount,candidateLabel,type VoiceCandidate} from './voice.ts';
 import {deltasToContribution,oldContribution,replaceContribution,type Contribution} from './edits.ts';
 import {buildMemberReport,renderMemberReport,encryptReport,type MemberEvent,type MemberReportOptions} from './member-reports.ts';
@@ -73,13 +73,33 @@ CREATE TABLE IF NOT EXISTS dastak_inbox (
  received_at timestamptz NOT NULL, UNIQUE(group_id,message_id)
 );
 CREATE INDEX IF NOT EXISTS dastak_inbox_group_seq ON dastak_inbox(group_id,seq);
+ALTER TABLE dastak_inbox ADD COLUMN IF NOT EXISTS attempts integer NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS dastak_inbox_dead (
+ group_id text NOT NULL, message_id text NOT NULL, payload text NOT NULL, delivery text NOT NULL,
+ received_at timestamptz NOT NULL, attempts integer NOT NULL, failed_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(group_id,message_id)
+);
 CREATE TABLE IF NOT EXISTS dastak_auth (
  kind text NOT NULL,key_id text NOT NULL, value text NOT NULL, PRIMARY KEY(kind,key_id)
 );
 `;
+export type ReplyMode='full'|'receipt';
+const groupedIds=new Set(entries.filter(e=>e.grouped).map(e=>e.id));
+function shownCount(id:string,n:number|null|undefined){return n===null||n===undefined?'':groupedIds.has(id)?n.toLocaleString('en-IN'):String(n);}
+function itemLabel(id:string,custom:CustomZikr[]){return byId.get(id)?.prefix.replace(/[=۔]+\s*$/u,'').trim()||custom.find(z=>z.id===id)?.label||id;}
+// One short line per changed item instead of the whole 143-line list.
+export function receiptText(title:string,before:Counts,after:Counts,custom:CustomZikr[]):string{
+  const ids=Object.keys(after).filter(id=>after[id]!==before[id]);
+  const lines=ids.map(id=>{
+    const delta=(after[id]??0)-(before[id]??0);
+    return itemLabel(id,custom)+' '+(delta>=0?'+':'−')+Math.abs(delta).toLocaleString('en-IN')+' (کل: '+shownCount(id,after[id])+')';
+  });
+  const shown=lines.length>8?[...lines.slice(0,6),'… اور '+(lines.length-6)+' مزید']:lines;
+  return title+'\n'+(shown.length?shown.join('\n'):'کوئی تعداد تبدیل نہیں ہوئی۔')+'\nمکمل فہرست: /total';
+}
 export class Store{
-  pool:pg.Pool;
-  constructor(url:string){this.pool=new Pool({connectionString:url,max:8,connectionTimeoutMillis:12000});}
+  pool:pg.Pool;replyMode:ReplyMode;
+  constructor(url:string,options:{replyMode?:ReplyMode}={}){this.pool=new Pool({connectionString:url,max:8,connectionTimeoutMillis:12000});this.replyMode=options.replyMode??'full';}
   async init(){await this.pool.query(schema);}
   async tx<T>(fn:(c:PoolClient)=>Promise<T>):Promise<T>{
     const c=await this.pool.connect();try{await c.query('BEGIN');const result=await fn(c);await c.query('COMMIT');return result;}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
@@ -109,6 +129,7 @@ export class Store{
   }
   async current(group:string){return (await this.pool.query<State>('SELECT * FROM dastak_state WHERE group_id=$1',[group])).rows[0];}
   async record(m:Incoming){
+    const store=this;
     return this.tx(async c=>{
       await c.query('INSERT INTO dastak_state(group_id,counts) VALUES($1,$2) ON CONFLICT DO NOTHING',[m.group,JSON.stringify(zeroCounts())]);
       const s=(await c.query<State>('SELECT * FROM dastak_state WHERE group_id=$1 FOR UPDATE',[m.group])).rows[0];
@@ -125,9 +146,16 @@ export class Store{
         const rows=(await c.query('SELECT actor,actor_aliases FROM dastak_revocations WHERE group_id=$1 AND target_id=$2 AND period=$3',[m.group,id,s.period])).rows;
         return rows.some(t=>[t.actor,...(t.actor_aliases||[])].some((id:string)=>actors.includes(id)));
       }
+      // A pending /reset is no longer cancelled by members' reports: reports that
+      // arrive between /reset and /reset CODE belong to the week being closed.
       async function updateCounts(counts:Counts,seeded=s.seeded){
-        await c.query('UPDATE dastak_state SET counts=$2, seeded=$3, custom_items=$4, revision=revision+1, reset_token=NULL,reset_actor=NULL,reset_expires=NULL,reset_period=NULL,reset_version=NULL WHERE group_id=$1',[m.group,JSON.stringify(counts),seeded,JSON.stringify(custom)]);
+        await c.query('UPDATE dastak_state SET counts=$2, seeded=$3, custom_items=$4, revision=revision+1 WHERE group_id=$1',[m.group,JSON.stringify(counts),seeded,JSON.stringify(custom)]);
         return render(counts,custom);
+      }
+      const replyMode=store.replyMode;
+      async function commit(counts:Counts,title:string){
+        const full=await updateCounts(counts);
+        return replyMode==='full'?full:receiptText(title,s.counts,counts,custom);
       }
       if(requireAdmin&&!m.admin)reply='یہ کمانڈ صرف گروپ ایڈمن استعمال کر سکتے ہیں۔';
       else if(a.type==='reply')reply=a.text;
@@ -143,18 +171,29 @@ export class Store{
         }
         // Only the name is retained, not audio or transcripts. Expire after five minutes.
         if(applyVoiceCount(a.candidate,1,custom).intent!=='add')throw Error('Invalid new zikr');
-        await c.query("UPDATE dastak_events SET kind='reply',pending_voice=$3,pending_until=$4 WHERE group_id=$1 AND message_id=$2",[m.group,m.id,JSON.stringify(a.candidate),new Date(boundary.getTime()+5*60_000)]);
+        // The five minutes start when the bot asks, not when the voice note was
+        // sent, so a transcription backlog cannot use up the member's time.
+        await c.query("UPDATE dastak_events SET kind='reply',pending_voice=$3,pending_until=$4 WHERE group_id=$1 AND message_id=$2",[m.group,m.id,JSON.stringify(a.candidate),new Date(Math.max(Date.now(),boundary.getTime())+5*60_000)]);
         reply='کیا آپ نے «'+candidateLabel(a.candidate,custom)+'» پڑھا ہے؟ اگر یہ ذکر درست ہے تو تصدیق کے لیے 5 منٹ کے اندر صرف درست تعداد لکھیں۔ اگر ذکر مختلف ہے تو درست نام اور تعداد دونوں لکھیں۔ ابھی کوئی شمار شامل نہیں ہوا۔';
       }
       else if(a.type==='voice_confirm'){
         // Bare numbers are valid only for the sender's immediately preceding
         // unresolved voice report. Other members' traffic cannot consume it.
-        const pending=(await c.query("SELECT * FROM dastak_events WHERE group_id=$1 AND period=$2 AND message_id<>$3 AND (actor=ANY($4::text[]) OR actor_aliases ?| $4::text[]) ORDER BY created_at DESC LIMIT 1",[m.group,s.period,m.id,actors])).rows[0];
-        if(!pending?.pending_voice||!pending.pending_until||pending.pending_until.getTime()<boundary.getTime()||pending.revoked||pending.undone||await isRevokedBeforeReceipt(m.id)){
+        // The member's latest *pending voice* is found even if they sent "جی" or
+        // another chat message in between. A later report of their own (text or
+        // another voice note) supersedes it.
+        const pending=(await c.query("SELECT * FROM dastak_events WHERE group_id=$1 AND period=$2 AND message_id<>$3 AND (actor=ANY($4::text[]) OR actor_aliases ?| $4::text[]) AND pending_voice IS NOT NULL AND NOT revoked AND NOT undone ORDER BY created_at DESC LIMIT 1",[m.group,s.period,m.id,actors])).rows[0];
+        const superseded=pending?(await c.query("SELECT 1 FROM dastak_events WHERE group_id=$1 AND period=$2 AND message_id<>$3 AND (actor=ANY($4::text[]) OR actor_aliases ?| $4::text[]) AND kind='add' AND created_at>$5 LIMIT 1",[m.group,s.period,m.id,actors,pending.created_at])).rowCount:0;
+        if(!pending||superseded||await isRevokedBeforeReceipt(m.id)){
           // An isolated number must not be interpreted as a new recitation.
           return;
         }
-        if(confusableVerse(candidateLabel(pending.pending_voice,custom))){
+        if(!pending.pending_until||pending.pending_until.getTime()<boundary.getTime()){
+          await c.query('UPDATE dastak_events SET pending_voice=NULL,pending_until=NULL WHERE group_id=$1 AND message_id=$2',[m.group,pending.message_id]);
+          // Explain only a recent expiry; a number days later is just chat.
+          if(pending.pending_until&&pending.pending_until.getTime()>boundary.getTime()-30*60_000)reply='وائس نوٹ کی تصدیق کا وقت (5 منٹ) ختم ہو گیا، اس لیے یہ تعداد شامل نہیں ہوئی۔ براہ کرم ذکر کا نام اور تعداد دونوں لکھ کر بھیجیں، مثلاً: درود پاک 100';
+        }
+        else if(confusableVerse(candidateLabel(pending.pending_voice,custom))){
           await c.query('UPDATE dastak_events SET pending_voice=NULL,pending_until=NULL WHERE group_id=$1 AND message_id=$2',[m.group,pending.message_id]);
           reply=verseClarification;
         }else if(a.quotedId&&a.quotedId!==pending.message_id){
@@ -173,7 +212,7 @@ export class Store{
           // contribution on the voice and link the answer for later edits/deletes.
           await c.query("UPDATE dastak_events SET kind='add',contribution=$3,changes=$4,pending_voice=NULL,pending_until=NULL WHERE group_id=$1 AND message_id=$2",[m.group,pending.message_id,JSON.stringify(deltasToContribution(updates)),JSON.stringify(originalChanges)]);
           await c.query('UPDATE dastak_events SET linked_report_id=$3 WHERE group_id=$1 AND message_id=$2',[m.group,m.id,pending.message_id]);
-          reply=await updateCounts(next);
+          reply=await commit(next,'✅ وائس نوٹ کا اندراج ہو گیا');
         }
       }
       else if(a.type==='check'){
@@ -219,7 +258,11 @@ export class Store{
           }
         }
       }
-      else if(a.type==='total')reply=render(s.counts,custom);
+      else if(a.type==='total'){
+        // The full list is long; one copy every 2 minutes is enough for members.
+        const recent=m.admin?0:(await c.query("SELECT 1 FROM dastak_events WHERE group_id=$1 AND kind='total' AND message_id<>$2 AND created_at>now()-interval '2 minutes' LIMIT 1",[m.group,m.id])).rowCount;
+        reply=recent?'مکمل فہرست ابھی اوپر بھیجی گئی ہے۔ دو منٹ بعد دوبارہ /total بھیجیں۔':render(s.counts,custom);
+      }
       else if(a.type==='last'){
         const archived=(await c.query('SELECT counts,custom_items,ended_at FROM dastak_archive WHERE group_id=$1 ORDER BY period DESC LIMIT 1',[m.group])).rows[0];
         reply=archived?'پچھلی نشست کا ریکارڈ:\n\n'+render(archived.counts,archived.custom_items||[]):'ابھی کسی نشست کا ریکارڈ محفوظ نہیں ہوا۔';
@@ -257,7 +300,7 @@ export class Store{
             custom=merged.custom;changes={};
             for(const id of Object.keys(next))if(next[id]!==s.counts[id])changes[id]={before:s.counts[id]??(id.startsWith('custom_')?0:null),after:next[id]};
             await c.query('UPDATE dastak_events SET contribution=$3,last_edit_at=$4,revoked=$5,pending_voice=NULL,pending_until=NULL WHERE group_id=$1 AND message_id=$2',[m.group,targetId,JSON.stringify(deltasToContribution(updates)),a.version,a.type==='delete']);
-            if(Object.keys(changes).length)reply=await updateCounts(next);
+            if(Object.keys(changes).length)reply=await commit(next,a.type==='delete'?'🗑️ حذف شدہ رپورٹ کی تعداد واپس لے لی گئی':'✏️ ترمیم شدہ رپورٹ کا اندراج');
           }
         }
       }
@@ -280,7 +323,7 @@ export class Store{
           next={...s.counts,[a.id]:a.count};
         }
         changes={};for(const id of Object.keys(next))if(next[id]!==s.counts[id])changes[id]={before:s.counts[id]??(id.startsWith('custom_')?0:null),after:next[id]};
-        reply=await updateCounts(next);
+        reply=await commit(next,a.type==='add'?'✅ اندراج ہو گیا':'🛠️ ایڈمن نے تعداد درست کی');
       } else if(a.type==='undo'){
         const target=(await c.query('SELECT * FROM dastak_events WHERE group_id=$1 AND message_id=$2 AND period=$3 AND kind IN (\'add\',\'set\') AND NOT undone',[m.group,a.target,s.period])).rows[0];
         if(!target?.changes||!Object.keys(target.changes).length)reply='اس پیغام کا قابلِ واپسی ریکارڈ موجود نہیں۔';
@@ -292,18 +335,21 @@ export class Store{
             if(later.rowCount||next[id]!==v.after){valid=false;break;} next[id]=v.before;
           }
           if(!valid)reply='اس اندراج کے بعد متعلقہ تعداد تبدیل ہوئی ہے۔ /set استعمال کریں۔';
-          else {changes={};for(const id of Object.keys(target.changes))changes[id]={before:s.counts[id],after:next[id]};await c.query('UPDATE dastak_events SET undone=true WHERE group_id=$1 AND message_id=$2',[m.group,a.target]);reply=await updateCounts(next);}
+          else {changes={};for(const id of Object.keys(target.changes))changes[id]={before:s.counts[id],after:next[id]};await c.query('UPDATE dastak_events SET undone=true WHERE group_id=$1 AND message_id=$2',[m.group,a.target]);reply=await commit(next,'↩️ اندراج واپس لے لیا گیا');}
         }
       } else if(a.type==='reset_request'){
         const token=randomBytes(4).toString('hex');
         await c.query("UPDATE dastak_state SET reset_token=$2,reset_actor=$3,reset_expires=now()+interval '10 minutes',reset_period=period,reset_version=revision WHERE group_id=$1",[m.group,token,m.actor]);
         reply='نشست ختم ہونے کے بعد نئے ہفتے کا آغاز کرنے کے لیے 10 منٹ کے اندر یہ کمانڈ بھیجیں:\n/reset '+token+'\nموجودہ ہفتے کا ریکارڈ محفوظ رہے گا۔';
       } else if(a.type==='reset_confirm'){
-        if(s.reset_token!==a.token||s.reset_actor!==m.actor||!s.reset_expires||s.reset_expires.getTime()<Date.now()||s.reset_period!==s.period||s.reset_version!==s.revision)reply='تصدیق غیر مؤثر ہے یا ریکارڈ تبدیل ہو چکا ہے۔ دوبارہ /reset بھیجیں۔';
+        if(s.reset_token!==a.token||s.reset_actor!==m.actor||!s.reset_expires||s.reset_expires.getTime()<Date.now()||s.reset_period!==s.period)reply='تصدیق غیر مؤثر ہے یا اس کا وقت ختم ہو گیا ہے۔ دوبارہ /reset بھیجیں۔';
         else {
+          // Reports that arrived after /reset were sent before the week closed:
+          // they stay in the archived week. The admin is told how many.
+          const late=Math.max(0,s.revision-(s.reset_version??s.revision));
           await c.query('INSERT INTO dastak_archive(group_id,period,counts,custom_items,started_at,ended_at,reset_by) SELECT group_id,period,counts,custom_items,started_at,$3,$2 FROM dastak_state WHERE group_id=$1',[m.group,m.actor,boundary]);
-          reply=await updateCounts(zeroCounts(custom),true);
-          await c.query('UPDATE dastak_state SET period=period+1,started_at=$2 WHERE group_id=$1',[m.group,boundary]);
+          reply=(late?'/reset کے بعد آنے والے '+late+' اندراجات بھی پچھلے ہفتے کے ریکارڈ میں شامل ہیں۔ دیکھنے کے لیے: /last\n\n':'')+await updateCounts(zeroCounts(custom),true);
+          await c.query('UPDATE dastak_state SET period=period+1,started_at=$2,reset_token=NULL,reset_actor=NULL,reset_expires=NULL,reset_period=NULL,reset_version=NULL WHERE group_id=$1',[m.group,boundary]);
         }
       }
       if(changes)await c.query('UPDATE dastak_events SET changes=$3 WHERE group_id=$1 AND message_id=$2',[m.group,m.id,JSON.stringify(changes)]);
@@ -313,5 +359,17 @@ export class Store{
   async pending(group:string){return (await this.pool.query('SELECT seq,message_id,body,recipient_actor,attempts FROM dastak_outbox WHERE group_id=$1 AND delivered_at IS NULL AND discarded_at IS NULL ORDER BY (recipient_actor IS NOT NULL),seq LIMIT 1',[group])).rows[0] as {seq:string;message_id:string;body:string;recipient_actor:string|null;attempts:number}|undefined;}
   async delivered(seq:string){await this.pool.query("UPDATE dastak_outbox SET delivered_at=now(),body=CASE WHEN recipient_actor IS NOT NULL THEN '' ELSE body END WHERE seq=$1",[seq]);}
   async discardPrivate(seq:string){await this.pool.query("UPDATE dastak_outbox SET discarded_at=now(),body='' WHERE seq=$1 AND recipient_actor IS NOT NULL AND delivered_at IS NULL",[seq]);}
+  // A message that keeps failing is moved aside after `max` attempts so it
+  // cannot block every report behind it. Returns true when it was moved.
+  async failInbox(group:string,seq:string,max=3){
+    return this.tx(async c=>{
+      const row=(await c.query('UPDATE dastak_inbox SET attempts=attempts+1 WHERE group_id=$1 AND seq=$2 RETURNING message_id,payload,delivery,received_at,attempts',[group,seq])).rows[0];
+      if(!row||row.attempts<max)return false;
+      await c.query('INSERT INTO dastak_inbox_dead(group_id,message_id,payload,delivery,received_at,attempts) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',[group,row.message_id,row.payload,row.delivery,row.received_at,row.attempts]);
+      await c.query('DELETE FROM dastak_inbox WHERE group_id=$1 AND seq=$2',[group,seq]);
+      await c.query("INSERT INTO dastak_outbox(group_id,message_id,body) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",[group,'deadletter:'+row.message_id,'ایک پیغام پر بار بار کوشش کے باوجود کارروائی نہیں ہو سکی، اس لیے اسے الگ کر دیا گیا ہے تاکہ باقی رپورٹس رکیں نہیں۔ اگر یہ آپ کی رپورٹ تھی تو براہ کرم دوبارہ بھیج دیں۔']);
+      return true;
+    });
+  }
   async attempted(seq:string){await this.pool.query('UPDATE dastak_outbox SET attempts=attempts+1 WHERE seq=$1',[seq]);}
 }

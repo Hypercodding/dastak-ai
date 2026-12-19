@@ -33,7 +33,8 @@ test('Conjunctions, completed Urdu sentences and spoken compound quantities reta
     assert.deepEqual(structured(t)?.updates,deltas,t);
     assert.deepEqual((await decideVoice(ai,[t,t])).extraction.updates,deltas,t);
   }
-  assert.deepEqual(structured('میں نے درود پاک پڑھا ہے')?.updates,[{id:'durood_pak',count:1}]);
+  // v1.1.13: a zikr reported without a count asks for the count instead of guessing 1.
+  assert.deepEqual(structured('میں نے درود پاک پڑھا ہے'),{intent:'clarify',updates:[],reason:'needs_count'});
 });
 test('Voice missing count defaults to 1 for marked Surahs and Qul sets only; mismatches remain uncounted',async()=>{
   assert.deepEqual((await decideVoice(ai,['سورہ فاتحہ','sorah fatiha 1 bar'])).extraction.updates,expected(1,1,1));
@@ -43,7 +44,10 @@ test('Voice missing count defaults to 1 for marked Surahs and Qul sets only; mis
   assert.equal((await decideVoice(ai,['four quls','four quls 4'])).extraction.intent,'clarify');
   assert.equal((await decideVoice(ai,['درود پاک پڑھا ہے اور سورہ فاتحہ 1','درود پاک پڑھا ہے اور سورہ فاتحہ 1'])).extraction.intent,'clarify');
   assert.equal((await decideVoice(ai,['تلبیہ 0','تلبیہ 0'])).extraction.intent,'clarify');
-  assert.equal((await decideVoice(ai,['سورہ فاتحہ؟','سورہ فاتحہ؟'])).extraction.intent,'clarify');
+  // v1.1.13: speech-to-text adds ؟ to statements. Without a question word it is a report;
+  // with one ("کیا … پڑھی؟") it is a question and gets no reply.
+  assert.deepEqual((await decideVoice(ai,['سورہ فاتحہ؟','سورہ فاتحہ؟'])).extraction.updates,expected(1,1,1));
+  assert.equal((await decideVoice(ai,['کیا آپ نے سورہ فاتحہ پڑھی؟','کیا آپ نے سورہ فاتحہ پڑھی؟'])).extraction.intent,'ignore');
 });
 test('Adversarial AI range response must preserve independently recognized boundaries and count',async()=>{
   const old=globalThis.fetch,extractor=new OpenAIExtractor('fake');

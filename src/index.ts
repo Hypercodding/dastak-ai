@@ -15,7 +15,7 @@ import {acceptReceipt,weekBoundary} from './receipt-policy.ts';
 import {encryptMemberName,decryptReport,type MemberIdentity} from './member-reports.ts';
 import {memberJids,isGroupAdmin,rosterMember,privateAdminDestination} from './member-delivery.ts';
 
-const cfg=config(),secret=encryptionKey(cfg.encryption),store=new Store(cfg.database);
+const cfg=config(),secret=encryptionKey(cfg.encryption),store=new Store(cfg.database,{replyMode:cfg.replyMode});
 const ai=new OpenAIExtractor(cfg.openai,cfg.model,cfg.transcription);
 const logger=pino({level:'silent'}); // Avoid logging member messages, IDs, decrypted payloads or session keys.
 let socket:WASocket|undefined, online=false, stopping=false, retry=0;
@@ -28,6 +28,10 @@ function safeError(e:unknown){
   return code?' (OpenAI HTTP '+code+')':'';
 }
 const pause=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
+function transient(e:unknown){
+  const code=String((e as {code?:unknown})?.code??''),message=e instanceof Error?e.message:'';
+  return /^(?:08|53|57P)/u.test(code)||/ECONN|ETIMEDOUT|EPIPE|terminat|Connection|timeout exceeded|disconnected/iu.test(message);
+}
 function capture(messages:WAMessage[],type:'notify'|'append',receivedAt:number){
   if(cfg.discover||stopping)return;
   const batch:InboxInput[]=[];
@@ -56,7 +60,18 @@ function drainInbox(){
       while(online&&socket&&!stopping){
         const row=await store.nextInbox(cfg.group);if(!row)break;
         const activeSocket=socket;
-        await processInboxRow(row,cfg.group,secret,(m,delivery,receivedAt,edit)=>processMessage(activeSocket,m,delivery,receivedAt,edit),seq=>store.finishInbox(cfg.group,seq));
+        try{
+          await processInboxRow(row,cfg.group,secret,(m,delivery,receivedAt,edit)=>processMessage(activeSocket,m,delivery,receivedAt,edit),seq=>store.finishInbox(cfg.group,seq));
+        }catch(e){
+          // Database or connection trouble: keep the row and retry later.
+          // Any other repeated failure: move the row aside after 3 attempts so
+          // one bad message cannot stop every report behind it.
+          if(!online||transient(e))throw e;
+          const moved=await store.failInbox(cfg.group,row.seq,3);
+          safeLog(moved?'Inbox message failed 3 times; moved to dead letter (dastak_inbox_dead).':'Inbox message failed; will retry.');
+          if(!moved)throw e;
+          void flush();
+        }
       }
     }catch{safeLog('Inbox processing paused; pending report retained for retry.');}
     finally{drainPromise=undefined;}
@@ -95,6 +110,14 @@ async function flush(){
   }catch{safeLog('Outgoing message pending; retrying when connection is available.');}
   finally{flushActive=false;}
 }
+// What the bot says when nothing was counted, by reason.
+const clarifyText:Record<string,string>={
+  default:'اندراج نہیں ہوا۔ براہ کرم ذکر یا سورۃ کا نام اور تعداد واضح لکھیں۔ مثال: درود پاک 100',
+  needs_count:'اندراج نہیں ہوا: تعداد نہیں لکھی گئی۔ براہ کرم نام کے ساتھ تعداد لکھیں، مثلاً: درود پاک 100 یا آیت الکرسی 7',
+  snapshot:'یہ مکمل فہرست ہے، اس لیے اس سے کوئی تعداد شامل نہیں کی گئی (ایسا کرنے سے گنتی دوگنی ہو جاتی)۔ براہ کرم صرف اپنی پڑھی ہوئی تعداد لکھیں، مثلاً: درود پاک 500',
+  whole_list:'اندراج نہیں ہوا۔ «پوری فہرست» کا مطلب واضح کریں: صرف تمام سورتیں (مثلاً «تمام سورتیں ایک بار»)، یا ہر ذکر الگ الگ تعداد کے ساتھ لکھیں۔',
+  negative:'منفی تعداد درج نہیں ہوتی۔ غلطی درست کرنے کے لیے اپنا اصل پیغام edit کریں، یا ایڈمن /set استعمال کریں۔',
+};
 function identities(id?:string|null){return id?[jidNormalizedUser(id)]:[];}
 function participant(meta:GroupMetadata,m:WAMessage){
   const sender=new Set([...identities(m.key.participant),...identities(m.key.participantAlt)]);
@@ -108,7 +131,7 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
   // Ignore protocol updates and historic reports; allow bounded recovery of offline deliveries.
   const content=normalizeMessageContent(m.message);if(!content||content.protocolMessage)return;
   const ext=content.extendedTextMessage;
-  let text=content.conversation||ext?.text||'';
+  let text=content.conversation||ext?.text||content.imageMessage?.caption||'';
   const voice=content.audioMessage;
   if(!text&&!voice)return;
   const current=await store.current(group);
@@ -158,7 +181,8 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
     if(voice&&!text){
       if(voice.contextInfo?.isForwarded)return null;
       if(!cfg.openai)return {type:'reply',text:'وائس نوٹ کی سہولت ابھی فعال نہیں۔ براہ کرم تعداد تحریر کر دیں۔'};
-      if(Number(voice.seconds||0)>180||Number(voice.fileLength||0)>10*1024*1024)return {type:'reply',text:'براہ کرم 3 منٹ سے مختصر وائس نوٹ یا تحریری تعداد بھیجیں۔'};
+      // Long notes are almost always group conversation: no reply.
+      if(Number(voice.seconds||0)>180||Number(voice.fileLength||0)>10*1024*1024){safeLog('Voice note over 3 minutes skipped.');return null;}
       if(!current?.seeded)return null;
       try{
         const stream=await downloadMediaMessage(m,'stream',{options:{signal:AbortSignal.timeout(30_000)}}, {logger,reuploadRequest:sock.updateMediaMessage});
@@ -176,7 +200,9 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
         if(decision.pending)return {type:'voice_pending',candidate:decision.pending};
         if(extraction.intent==='clarify')return {type:'reply',text:decision.clarification||'وائس نوٹ میں ذکر کا نام یا تعداد یقینی طور پر نہیں سمجھ آئی۔ کوئی شمار شامل نہیں ہوا۔ براہ کرم ذکر کا نام اور تعداد دونوں لکھیں۔'};
         return {type:'add',updates:extraction.updates,newItems:extraction.newItems};
-      }catch(e){safeLog('Voice processing failed'+safeError(e)+'.');return {type:'reply',text:'وائس نوٹ نہیں سمجھ سکا۔ براہ کرم ذکر کا نام اور تعداد دونوں تحریر کر کے بھیجیں۔'};}
+      // A failed download/transcription says nothing about whether the note was
+      // a report; most voice notes are conversation, so stay silent and log it.
+      }catch(e){safeLog('Voice processing failed'+safeError(e)+'; no reply sent.');return null;}
     }
     // Forwarded or quoted cumulative lists are not added automatically.
     if(ext?.contextInfo?.isForwarded&&!text.trim().startsWith('/add'))return null;
@@ -191,8 +217,8 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
     try{
       const extraction=await ai.extract(cmd.text,cmd.explicit,custom);
       safeLog('Extraction: '+extraction.intent+'; matched='+extraction.updates.length+'; new='+String(extraction.newItems?.length||0)+'.');
-      if(extraction.intent==='ignore')return null;
-      if(extraction.intent==='clarify')return {type:'reply',text:'اندراج نہیں ہوا۔ براہ کرم ذکر یا سورۃ کا نام اور تعداد واضح لکھیں۔ مثال: درود پاک 100'};
+      if(extraction.intent==='ignore')return extraction.reason==='snapshot'?{type:'reply',text:clarifyText.snapshot}:null;
+      if(extraction.intent==='clarify')return {type:'reply',text:clarifyText[extraction.reason||'default']||clarifyText.default};
       return {type:'add',updates:extraction.updates,newItems:extraction.newItems};
     }catch(e){safeLog('Extraction failed'+safeError(e)+'.');return {type:'reply',text:'اس پیغام کا اندراج نہیں ہوا۔ براہ کرم دوبارہ بھیجیں۔'};}
   };

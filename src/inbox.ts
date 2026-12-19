@@ -10,7 +10,8 @@ export function makeInboxInput(m:WAMessage,group:string,delivery:'notify'|'appen
   if(m.message?.editedMessage)return null;
   const content=normalizeMessageContent(m.message);
   if(!content||content.protocolMessage)return null;
-  const text=content.conversation||content.extendedTextMessage?.text||'';
+  // An image caption ("درود پاک 500" on a counter screenshot) is a text report.
+  const text=content.conversation||content.extendedTextMessage?.text||content.imageMessage?.caption||'';
   if(!text&&!content.audioMessage)return null;
   if(!acceptReceipt(delivery,Number(m.messageTimestamp||0)*1000,receivedAt,delivery==='append'?0:undefined,text))return null;
   const wire=Buffer.from(proto.WebMessageInfo.encode(m).finish()).toString('base64');
@@ -41,7 +42,7 @@ export function makeEditInboxInput(update:WAMessageUpdate,group:string,receivedA
   }
   const edited=update.update.message?.editedMessage?.message;
   if(!target||update.key.remoteJid!==group||update.key.fromMe||!update.key.participant||!edited)return null;
-  const content=normalizeMessageContent(edited);const text=content?.conversation||content?.extendedTextMessage?.text||'';
+  const content=normalizeMessageContent(edited);const text=content?.conversation||content?.extendedTextMessage?.text||content?.imageMessage?.caption||'';
   if(!text||(text.trim().startsWith('/')&&!/^\/add\s+/iu.test(text.trim())))return null;
   const version=Number(update.update.messageTimestamp||0)*1000;
   if(!Number.isFinite(version)||version<=0||version>receivedAt+60000)return null;

@@ -17,13 +17,13 @@ const rawAzkar = [
 ['allahus_samad','اللہ الصمد=','18656','اللہ السمد|allahus samad|allah al samad'],
 ['hayy_qayyum','یاحیُّ یا قیُّوم=','411','یا حی یا قیوم|ya hayyu ya qayyum'],
 ['dhul_jalal','یا ذوالجلال ولاکرام= ','300','یا ذوالجلال والاکرام|یا ذا الجلال والاکرام|ya zul jalal wal ikram'],
-['kalima_1','پہلا کلمہ=','52,900','اول کلمہ|pehla kalma|pahla kalma|pehla kalima|pahla kalima|pehla kalmah|pahla kalmah|pehla kalimah|pahla kalimah|first kalima|first kalma'],
-['kalima_2','دوسرا کلمہ=','300','dosra kalma|doosra kalma|dusra kalma|dosra kalima|doosra kalima|dusra kalima|second kalima|second kalma'],
-['kalima_3','تیسرا کلمہ=','1200','teesra kalma|tisra kalma|teesra kalima|tisra kalima|third kalima|third kalma'],
-['kalima_4','چوتھا کلمہ=','50','chotha kalma|chautha kalma|choutha kalma|chotha kalima|chautha kalima|choutha kalima|fourth kalima|fourth kalma'],
+['kalima_1','پہلا کلمہ=','52,900','اول کلمہ|کلمہ طیبہ|کلمہ طیبہ شریف|kalma tayyaba|kalma tayyiba|kalima tayyaba|kalima tayyiba|kalma tayyabah|kalma e tayyaba|kalma tayaba|pehla kalma|pahla kalma|pehla kalima|pahla kalima|pehla kalmah|pahla kalmah|pehla kalimah|pahla kalimah|first kalima|first kalma'],
+['kalima_2','دوسرا کلمہ=','300','کلمہ شہادت|kalma shahadat|kalima shahadat|dosra kalma|doosra kalma|dusra kalma|dosra kalima|doosra kalima|dusra kalima|second kalima|second kalma'],
+['kalima_3','تیسرا کلمہ=','1200','کلمہ تمجید|kalma tamjeed|kalima tamjeed|teesra kalma|tisra kalma|teesra kalima|tisra kalima|third kalima|third kalma'],
+['kalima_4','چوتھا کلمہ=','50','کلمہ توحید|kalma tauheed|kalma tawheed|kalima tauheed|chotha kalma|chautha kalma|choutha kalma|chotha kalima|chautha kalima|choutha kalima|fourth kalima|fourth kalma'],
 ['ayat_karima','آیت کریمہ=','380','ayat kareema|ayat karima'],
-['ayat_kursi','آیت الکرسی=','568','آیت الکرسی|آیت کرسی|ayat ul kursi|ayatul kursi'],
-['hawqala','لا حول ولا قوت الا باللہ =','100','لا حول ولا قوة الا بالله|la hawla wala quwwata illa billah'],
+['ayat_kursi','آیت الکرسی=','568','آیت الکرسی|آیت کرسی|ayat ul kursi|ayatul kursi|ayat al kursi|aayat ul kursi|aayat al kursi|aayatul kursi|ayat e kursi'],
+['hawqala','لا حول ولا قوت الا باللہ =','100','لا حول ولا قوة الا بالله|لا حول ولا قوۃ الا باللہ|la hawla wala quwwata illa billah|la hawla wala quwwata|la hol wala quwwat|lahol wala quwwat'],
 ['ya_salam','یا سلام یااللہ=','100','یا سلام یا اللہ|ya salam ya allah'],
 ['ya_hafiz','یا حفیظ۔','1210','ya hafiz|ya hafeez'],
 ['talbiyah','تلبیہ۔','113','talbiyah|talbia|talbiya|talbiah|تلبیہ|تلبیہ شریف'],
@@ -31,7 +31,7 @@ const rawAzkar = [
 ['inna_lillah','انا للہ و ا نا علیہ راجعون۔','100','انا للہ و انا الیہ راجعون|انا للہ وانا الیہ راجعون|inna lillahi wa inna ilaihi rajiun'],
 ['dua_jamila','دعا جمیلہ۔ ','','dua jamila|دعائے جمیلہ'],
 ['rabbi_inni','رب انی لما انزلت۔ ','100','رب انی لما انزلت الی من خیر فقیر|rabbi inni lima anzalta'],
-['durood_pak','درود پاک۔ ','4,58,671','درود شریف|darood|durood|darud|darood shreef|darood pak|durood pak|darood shareef|درود'],
+['durood_pak','درود پاک۔ ','4,58,671','درود شریف|darood|durood|darud|darood shreef|darood pak|durood pak|darood shareef|darood sharif|durood sharif|durood shareef|durood shreef|darud sharif|dorood|dorood sharif|dorood pak|darood e pak|درود'],
 ['durood_tanjina','درود  تنجینا۔','3','درود تنجینا|درود تنجینا|durood tanjina|darood tanjeena'],
 ['durood_taj','درود تاج=','22','durood taj|darood taj'],
 ['para','پارہ= ','','پارے|para|paray|juz|جز'],
@@ -52,7 +52,14 @@ const extras:Record<number,string[]> = {
   2:['baqara','baqra','baqrah','bakara','bakarah','bakra','bakrah','بقرہ','بقرۃ','بکرا','بکرہ'],
   17:['بنی اسرائیل','الاسراء','isra','bani israel'],
   23:['المومنون','مومنون','مؤمنون','mominun'],
-  36:['یس','یاسین','یٰس','yasin','ya seen'],
+  36:['یس','یاسین','یٰس','یسین','یس شریف','یسین شریف','یاسین شریف','yasin','ya seen','yaseen shareef','yaseen sharif','yasin shareef','yasin sharif'],
+  18:['کہف','kahaf'],
+  56:['واقعہ','waqia','waqiya','waqeya'],
+  67:['ملک','تبارک','تبارک الذی','tabarak','tabarakallazi'],
+  73:['مزمل','muzammil','muzzamil','muzamil'],
+  102:['تکاثر','takasur','takathur','takasoor'],
+  106:['قریش','quraish','quresh','qureish'],
+  108:['کوثر','kausar','kosar','kauser','kousar','kawsar','kauthar'],
   40:['المؤمن','المومن','غافر','مومن'],
   41:['فصلت','حم السجدہ','حم سجدہ'],
   55:['الرحمن','رحمان','رحمن','rehman'],
@@ -88,7 +95,7 @@ export function normalize(s:string):string {
   return digits(s.normalize('NFKC')).toLowerCase()
     .replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u202a-\u202e]/gu,'')
     .replace(/[آأإٱ]/gu,'ا').replace(/[ك]/gu,'ک').replace(/[يى]/gu,'ی')
-    .replace(/[ةۀۃ]/gu,'ہ').replace(/ؤ/gu,'و').replace(/ھ/gu,'ہ')
+    .replace(/[ةۀۃۂه]/gu,'ہ').replace(/ؤ/gu,'و').replace(/ھ/gu,'ہ')
     .replace(/[\s\p{P}]+/gu,'');
 }
 // Distinct devotional phrases must never be collapsed by phonetic or learned
@@ -135,7 +142,9 @@ export function resolveName(s:string,custom:CustomZikr[]=[]):string|undefined {
       // In explicit Roman Surah names, optional terminal h is common.
       // Never choose an ambiguous alias: the caller accepts exactly one match.
       const latinEnding=(v:string)=>/^[a-z]{4,}$/u.test(v)?v.replace(/h$/u,''):v;
-      return norm===n||plain===target||(prefixed&&latinEnding(plain)===latinEnding(target));
+      // English sun-letter spellings: Ar-Rahman, At-Tin, As-Sajdah, Ash-Shams.
+      const sun=/^[a-z]+$/u.test(target)?target.replace(/^(?:ash|adh|ath|a[trsdzn])(?=[a-z]{3})/u,''):target;
+      return norm===n||plain===target||(sun!==target&&plain===sun)||(prefixed&&(latinEnding(plain)===latinEnding(target)||sun!==target&&latinEnding(plain)===latinEnding(sun)));
     });
   });
   const matchingCustom=prefixed?[]:custom.filter(e=>[e.label,...e.aliases].some(a=>normalize(a)===n));
@@ -184,8 +193,33 @@ export function isSnapshot(s:string):boolean {
   // contain only the body, not the timestamp-and-sender export prefix.
   const exportHeader=/^\s*(?:\[\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?,\s*\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}\]|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?\s*[-–])\s*[^:\n]{1,100}:/iu;
   if(lines.some(l=>exportHeader.test(digits(l))))return true;
-  return lines.filter(l=>/^\s*[۰-۹٠-٩\d]{1,3}\.\s*سور[ہۃةت]/u.test(l)).length>=20 ||
-    lines.length>=100 || (lines.length>=20&&lines.filter(l=>/[=۔]\s*[\d۰-۹٠-٩,]+\s*$/u.test(l)).length>=20);
+  if(lines.filter(l=>/^\s*[۰-۹٠-٩\d]{1,3}\.\s*سور[ہۃةت]/u.test(l)).length>=20||lines.length>=100)return true;
+  // A copy of the bot's own list starts its lines with the catalog's labels
+  // ("بسم اللہ الرحمن الرحیم=911"). A member's own list ("یوسف = 1") does not,
+  // so a long personal report is no longer mistaken for a snapshot.
+  const counted=lines.filter(l=>/[=۔]\s*[\d۰-۹٠-٩,،]+\s*$/u.test(l));
+  if(lines.length<20||counted.length<20)return false;
+  const labels=entries.map(e=>normalize(e.prefix.replace(/[=۔]\s*$/u,'')));
+  return counted.filter(l=>{const key=normalize(l.replace(/[=۔].*$/u,''));return key.length>0&&labels.includes(key);}).length>=10;
+}
+// Letter-folded words with spaces kept: used to look for catalog names inside chat.
+export function fold(s:string):string{
+  return digits(s.normalize('NFKC')).toLowerCase()
+    .replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u202a-\u202e]/gu,'')
+    .replace(/[آأإٱ]/gu,'ا').replace(/[ك]/gu,'ک').replace(/[يى]/gu,'ی')
+    .replace(/[ةۀۃۂه]/gu,'ہ').replace(/ؤ/gu,'و').replace(/ھ/gu,'ہ')
+    .replace(/[\s\p{P}\p{S}]+/gu,' ').trim();
+}
+// Everyday praise words appear in normal chat (ان شاء اللہ، الحمدللہ) and are
+// not evidence that a message is a reading report.
+export const PRAISE_IDS=new Set(['allah','subhanallah','alhamdulillah','allahuakbar','bismillah','inna_lillah','ya_rabbi']);
+const reportWords=['سورہ','سورت','سورتیں','surah','surat','sura','sorah','surahs','قل','qul','quls','پارہ','پارے','para','juz','قران','quran','ختم','khatam','تسبیح','tasbeeh','ذکر','zikr','azkar','اذکار','وظیفہ','wazifa'];
+export function mentionsCatalog(text:string,custom:CustomZikr[]=[]):boolean{
+  const words=fold(text);if(!words)return false;
+  const joined=words.replace(/ /gu,''),tokens=new Set(words.split(' '));
+  if(reportWords.some(w=>tokens.has(fold(w))))return true;
+  const names=[...entries.filter(e=>!PRAISE_IDS.has(e.id)).flatMap(e=>e.aliases),...custom.flatMap(c=>[c.label,...c.aliases]),...PROTECTED_ZIKR.flatMap(p=>[p.label,...p.aliases])];
+  return names.some(a=>{const n=normalize(a);if(!n)return false;return n.length>=5?joined.includes(n):tokens.has(fold(a));});
 }
 
 // New labels come from a classified reading report, not arbitrary chat. Only

@@ -47,7 +47,9 @@ test('overlapping azkar must be independent',()=>{
 });
 test('counts are validated and bare common praise does not fast-path',()=>{
   assert.equal(structured('سبحان اللہ'),null);
-  assert.equal(structured('درود پاک - 500')?.intent,'clarify');
+  // v1.1.13: a spaced dash is a separator, not a minus sign; '-500' stays negative.
+  assert.deepEqual(structured('درود پاک - 500')?.updates,[{id:'durood_pak',count:500}]);
+  assert.equal(structured('درود پاک -500')?.intent,'clarify');
   assert.equal(structured('درود پاک 1.5')?.intent,'clarify');
   assert.throws(()=>validateExtraction({intent:'add',updates:[{id:'bogus',count:2}]}));
   assert.throws(()=>validateExtraction({intent:'add',updates:[{id:'durood_pak',count:-2}]}));

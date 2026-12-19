@@ -1,15 +1,17 @@
-import {entries, byId, resolveName, digits, parseIntegerCount, isSnapshot, MAX_COUNT, knownId, normalize, validNewZikr, PROTECTED_ZIKR, protectedExtraName, protectedTargetSupported, type CustomZikr, type NewZikr, type Delta} from './catalog.ts';
+import {entries, byId, resolveName, digits, parseIntegerCount, isSnapshot, MAX_COUNT, knownId, normalize, validNewZikr, PROTECTED_ZIKR, protectedExtraName, protectedTargetSupported, mentionsCatalog, PRAISE_IDS, type CustomZikr, type NewZikr, type Delta} from './catalog.ts';
 import {spawn} from 'node:child_process';
 import {nameHints} from './matching.ts';
-import {normalizeSpokenNumbers} from './numbers.ts';
+import {normalizeSpokenNumbers,quantityModifier} from './numbers.ts';
 import type {VoiceCandidate} from './voice.ts';
-export type Extraction = {intent:'add'|'ignore'|'clarify'; updates:Delta[];newItems?:NewZikr[]};
+// reason tells the gateway which reply to give (or that none is needed).
+export type ExtractionReason='snapshot'|'needs_count'|'whole_list'|'negative'|'chat';
+export type Extraction = {intent:'add'|'ignore'|'clarify'; updates:Delta[];newItems?:NewZikr[];reason?:ExtractionReason};
 const ignored:Extraction={intent:'ignore',updates:[]};
 const clarify:Extraction={intent:'clarify',updates:[]};
 const countToken='[0-9]+(?:[,،٬][0-9]+)*';
-const unit='(?:مرتبہ|بار|دفعہ|دفعا|times?|bar|baar|dafa|dafaa|martaba)';
+const unit='(?:مرتبہ|مرتبے|بار|دفعہ|دفعا|times?|bar|baar|dafa|dafaa|martaba|martba)';
 const before=new RegExp('^('+countToken+')[\\s=۔:]+(?:'+unit+'\\s+)?(.+)$','iu');
-const after=new RegExp('^(.+?)[\\s=۔:]+('+countToken+')\\s*(?:مرتبہ|بار|دفعہ|دفعا|times?|bar|baar|dafa|dafaa|martaba)?$','iu');
+const after=new RegExp('^(.+?)[\\s=۔:]+('+countToken+')\\s*'+unit+'?$','iu');
 const countValue=parseIntegerCount;
 function safe(n:number){return Number.isSafeInteger(n)&&n>0&&n<=MAX_COUNT;}
 const surahIds=entries.filter(e=>e.id.startsWith('surah_')).map(e=>e.id);
@@ -27,8 +29,11 @@ const markerPrefix=new RegExp('^'+marker,'iu');
 const romanUrduRange=new RegExp('^(.+?)\\s+(?:se|sa|say|سے)(?:\\s+(?:(?:le|lay|la|lai|ley)\\s+(?:kar|ker|kr|k|ke)|leke|lekar|laykar|لے\\s*(?:کر|کے)|لیکر))?\\s+(.+?)\\s+(?:tak|tk|تک)'+rangeQty+'$','iu');
 const englishRange=new RegExp('^(?:from\\s+)?(.+?)\\s+(?:to|through|thru|till|until|تا)\\s+(.+?)'+rangeQty+'$','iu');
 const leadingRangeQty=new RegExp('^('+countToken+')\\s*'+rangeUnit+'\\s+(.+)$','iu');
-const reportPrefix=/^(?:(?:آج|کل|ابھی|aaj|aj|abhi|today)\s+)?(?:میں نے|ہم نے|maine|main ne|men ne|i recited|i read)\s+/iu;
-const reportSuffix=/\s+(?:پڑھا ہے|پڑھی ہے|پڑھے ہیں|پڑھی ہیں|پڑھ لی ہیں|پڑھ لیے ہیں|پڑھ لئے ہیں|پڑھ لیا ہے|پڑھ لی ہے|پڑھ لیا|پڑھ لی|پڑھی|پڑھا|پڑھے|تلاوت کی ہے|تلاوت کی|ادا کیا ہے|parha hai|parhi hai|parh li hain|parhi hain|parhe hain|parh li|parh liya|parha|parhi|padha hai|read|recited)$/iu;
+// Whole-message forms that are not a single item: all Surahs, or "the whole list".
+const allSurahsRe=/^(?:(?:مکمل|پورے)\s+قرآن\s+(?:کی|کے)\s+)?(?:تمام|سب|ساری|پوری|سبھی|all|sab|saari|sari|tamam|poori|puri)\s+(?:سورتیں|سورتوں|سورۃ|سورہ|سورت|surahs?|surtein|suratein|sooratein|surahein|surtain)(?:\s+(?:کو|ko))?(?:\s+([0-9]+(?:[,،٬][0-9]+)*)(?:\s+\1)?\s*(?:مرتبہ|بار|دفعہ|times?|bar|baar|dafa|martaba)?)?$/iu;
+const wholeListRe=/(?:پوری|ساری|مکمل|تمام|full|whole|poori|puri|saari|sari|complete)\s+(?:لسٹ|فہرست|list)|(?:list|لسٹ|فہرست)\s+(?:mein|میں|me)\s+(?:sab|سب)|(?:sab|سب)\s+(?:kuch|کچھ)\s+(?:parh|پڑھ)/iu;
+const reportPrefix=/^(?:(?:آج|ابھی|aaj|aj|abhi|today)\s+)?(?:(?:میں نے|ہم نے|maine|main ne|men ne|i recited|i read|i have read)(?:\s+(?:آج|ابھی|aaj|aj|abhi|today))?\s+|(?:آج|ابھی|aaj|abhi|today)\s+(?=\S))/iu;
+const reportSuffix=/\s+(?:پڑھا ہے|پڑھی ہے|پڑھے ہیں|پڑھی ہیں|پڑھ لی ہیں|پڑھ لیے ہیں|پڑھ لئے ہیں|پڑھ لیا ہے|پڑھ لی ہے|پڑھ لیا|پڑھ لی|پڑھی|پڑھا|پڑھے|تلاوت کی ہے|تلاوت کی|ادا کیا ہے|مکمل ہو گیا|مکمل ہوگیا|مکمل ہوا|مکمل کیا|مکمل|complete|completed|done|parha hai|parhi hai|parh li hain|parhi hain|parhe hain|parh li|parh liya|parha|parhi|padha hai|read|recited)$/iu;
 export function reportBody(line:string){return line.replace(reportPrefix,'').replace(reportSuffix,'').trim();}
 function rangeBody(line:string){return reportBody(line).replace(/(\b(?:tak|tk)|تک)\s+(?:کی\s+(?:تمام|ساری|سب)\s+سورتیں|ki\s+(?:saari|sari|tamam|sab)\s+(?:suratein|suraten|surahs?|sortein))(?=\s|$)/giu,'$1');}
 function rangeEndpoint(value:string){
@@ -99,40 +104,164 @@ function structuredRange(line:string):Extraction|null{
 }
 const knownExtraZikr=[...PROTECTED_ZIKR,{label:'استغفار',aliases:['استغفار','استغفر اللہ','astaghfar','istighfar','astagfar','astaghfirullah','astagfirullah','astagfir ullah','astaghfir ullah']}];
 function extraZikrName(name:string){return knownExtraZikr.find(x=>[x.label,...x.aliases].some(a=>normalize(a)===normalize(name)));}
-export function splitReportLines(text:string){
-  return normalizeSpokenNumbers(text).split(/\r?\n|[;؛]|[,،](?=\s*\p{L})|\s+\+\s+(?=\p{L})|\s+(?:اور|aur|and)\s+/iu).map(l=>l.replace(/^[\s•✅✔️]+/u,'').trim().replace(/^\*([^*]+)\*$/u,'$1').replace(/[۔.!✅✔️]+$/u,'').trim().replace(/[\ufeff]/gu,'').replace(/(?<=\d)[x×](?=\s|$)/giu,'').replace(/(?<=\s)[x×](?=\d)/giu,'')).filter(Boolean);
+// Clean WhatsApp formatting and separators before a report is split into
+// items: emoji, *bold*, "x100", "درود پاک - 500", "Darood-100".
+export function cleanReportText(text:string){
+  return normalizeSpokenNumbers(text)
+    .replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\u20E3]/gu,' ')
+    .replace(/[*_~]/gu,'')
+    .replace(/(^|[\s:=])[x×][ \t]*(?=\d)/gimu,'$1')
+    .replace(/(?<=\d)[x×](?=\s|$)/gimu,'')
+    .replace(/(?<=[\p{L})])(?:[ \t]+[-–—]+[ \t]+|[-–—]+[ \t]*)(?=\d)/gu,' ')
+    .replace(/(?<=\d)[ \t]*[-–—]+[ \t]*(?=\p{L})/gu,' ')
+    .replace(/[ \t]+/gu,' ');
 }
+export function splitReportLines(text:string){
+  // Speech-to-text drops commas: "درود پاک 100 مرتبہ آیت الکرسی 7 مرتبہ" is two
+  // items. A count with its unit ends an item when another name follows.
+  // Only when a name came before that count: "11 بار سورہ اخلاص" stays one item.
+  const itemEnd=/([0-9]+(?:[,،٬][0-9]+)*\s?(?:مرتبہ|مرتبے|بار|دفعہ|times|bar|baar|martaba|dafa))\s+(?!(?:پڑھ|parh|padh|read|recite|کی|کیا|کئے|کیے|مکمل|complete|done|ہو|ہوئ|الحمد|alhamd|اور|aur|and|ہے|ہیں|hai)(?:\s|$|\S*))(?=\p{L})/gu;
+  const splitItems=(t:string)=>t.split('\n').map(lineText=>{
+    let out='',start=0;
+    for(const m of lineText.matchAll(itemEnd)){
+      const end=m.index!+m[1].length;
+      const before=lineText.slice(start,m.index!);
+      if(/\p{L}/u.test(before.replace(reportPrefix,'').replace(/^(?:آج|ابھی|aaj|abhi|today|الحمدللہ|alhamdulillah)\s+/iu,'').replace(/(?:مرتبہ|مرتبے|بار|دفعہ|times|bar|baar|martaba|dafa)/giu,''))){out+=lineText.slice(start,end)+'\n';start=m.index!+m[0].length;}
+    }
+    return out+lineText.slice(start);
+  }).join('\n');
+  const parts=splitItems(cleanReportText(text)).split(/\r?\n|[;؛]|[,،](?=\s*\p{L})|[,،](?=\s+\d)|\s+\+\s+(?=\p{L})|\s+(?:اور|aur|and)\s+/iu).map(l=>l.replace(/^[\s•✅✔️]+/u,'').trim().replace(/^\*([^*]+)\*$/u,'$1').replace(/[۔.!✅✔️]+$/u,'').trim().replace(/[\ufeff]/gu,'').replace(/(?<=\d)[x×](?=\s|$)/giu,'').replace(/(?<=\s)[x×](?=\d)/giu,'')).filter(Boolean);
+  // "یا محیی، سو بار" / "درود پاک، 100": a piece that is only a count belongs
+  // to the name before it, not to a new item.
+  const out:string[]=[];
+  for(const part of parts){
+    if(out.length&&new RegExp('^'+countToken+'\\s*'+unit+'?$','iu').test(part))out[out.length-1]+=' '+part;
+    else out.push(part);
+  }
+  return out;
+}
+const quls={'4':['surah_109','surah_112','surah_113','surah_114'],'3':['surah_112','surah_113','surah_114']};
 export function groupedQuls(line:string):Extraction|null{
   // 3/4 Qul are common set names, not recitation quantities.
-  const normalized=reportBody(line).replace(/(?:چاروں|چار|four)\s*قل[وں]?/giu,'4 قل').replace(/(?:تینوں|تین|three)\s*قل[وں]?/giu,'3 قل');
-  const m=/^(3|4)\s*(?:quls?|قل)(?:\s*[=۔:]?\s*([0-9]+(?:[,،٬][0-9]+)*)(?:\s*(?:bar|baar|times?|dafa|بار|مرتبہ|دفعہ))?)?$/iu.exec(normalized);
-  if(!m)return null;
-  const count=m[2]?countValue(m[2]):1;if(!safe(count))return clarify;
-  const ids=m[1]==='4'?['surah_109','surah_112','surah_113','surah_114']:['surah_112','surah_113','surah_114'];
-  return {intent:'add',updates:ids.map(id=>({id,count}))};
+  const normalized=reportBody(line).replace(/(?:چاروں|چار|four|charon|chaaron|charo)\s*قل[وں]?/giu,'4 قل').replace(/(?:تینوں|تین|three|teeno|teenon|tino)\s*قل[وں]?/giu,'3 قل').replace(/(?:charon|chaaron|charo)\s+quls?/giu,'4 qul').replace(/(?:teeno|teenon|tino)\s+quls?/giu,'3 qul');
+  const after=/^(3|4)\s*(?:quls?|قل)(?:\s*[=۔:]?\s*([0-9]+(?:[,،٬][0-9]+)*)(?:\s*(?:bar|baar|times?|dafa|بار|مرتبہ|دفعہ))?)?$/iu.exec(normalized);
+  // Count first: "3 بار چاروں قل", "11 times 4 qul".
+  const before=/^([0-9]+(?:[,،٬][0-9]+)*)\s*(?:bar|baar|times?|dafa|بار|مرتبہ|دفعہ)?\s+(3|4)\s*(?:quls?|قل)$/iu.exec(normalized);
+  if(!after&&!before)return null;
+  const set=(after?after[1]:before![2]) as '3'|'4';
+  const raw=after?after[2]:before![1];
+  const count=raw?countValue(raw):1;if(!safe(count))return clarify;
+  return {intent:'add',updates:quls[set].map(id=>({id,count}))};
+}
+const praiseWord=/^(?:الحمدللہ|الحمد للہ|ماشاءاللہ|ماشاء اللہ|ما شاء اللہ|سبحان اللہ|جزاک اللہ|جزاک اللہ خیر|alhamdulillah|alhamdolillah|mashallah|masha allah|subhanallah|jazakallah)[\s،,!۔]*/iu;
+const praiseTail=/[\s،,!۔]*(?:الحمدللہ|الحمد للہ|ماشاءاللہ|ماشاء اللہ|جزاک اللہ|جزاک اللہ خیر|alhamdulillah|alhamdolillah|mashallah|jazakallah)[\s!۔]*$/iu;
+const unitAtEnd=/(?:مرتبہ|مرتبے|بار|دفعہ|دفعا|times?|bar|baar|dafa|dafaa|martaba|martba)$/iu;
+// The one report forms that only make sense for the whole message.
+function wholeMessage(text:string,custom:CustomZikr[]):Extraction|null{
+  const line=reportBody(cleanReportText(text).trim().replace(/[۔.!]+$/u,'').trim());
+  if(/\n/u.test(line))return null;
+  const all=allSurahsRe.exec(line);
+  if(all){
+    if(/(?:پڑھوں گ|پڑھیں گ|پڑھنا|پڑھ لیں|will read|parhungi|parhunga|parhenge)/iu.test(text))return null;
+    const count=all[1]?countValue(all[1]):1;
+    return safe(count)?{intent:'add',updates:expandSurahRange('surah_001','surah_114',count)!}:clarify;
+  }
+  if(wholeListRe.test(line))return {intent:'clarify',updates:[],reason:'whole_list'};
+  // Several names, one shared count: "سورہ فلق اور سورہ ناس 3 بار",
+  // "سورہ فلق، سورہ ناس 3-3 بار", "سبحان اللہ، الحمدللہ گیارہ گیارہ بار".
+  const distributive=/^(.+?)\s+([0-9]+)\s*(?:[-–،,]\s*|\s+)\2\s*((?:مرتبہ|مرتبے|بار|دفعہ|دفعا|times?|bar|baar|dafa|martaba)?)$/iu.exec(line);
+  const sharedTail=/^(.+?)\s+([0-9]+(?:[,،٬][0-9]+)*)\s*((?:مرتبہ|مرتبے|بار|دفعہ|دفعا|times?|bar|baar|dafa|martaba))$/iu.exec(line);
+  const shared=distributive||sharedTail;
+  if(shared&&!/\d/u.test(shared[1])){
+    const names=shared[1].split(/\s*(?:[,،+]|\s(?:اور|aur|and)\s)\s*/iu).map(n=>n.trim()).filter(Boolean);
+    if(names.length>=2){
+      const ids=names.map(n=>resolveName(n,custom)||(markerPrefix.test(n)?rangeEndpoint(n):undefined)||groupedQuls(n)?.updates.map(u=>u.id).join('+'));
+      const plain=ids.every(id=>id&&!id.includes('+'));
+      const sameKind=plain&&new Set(ids.map(id=>id!.startsWith('surah_'))).size===1;
+      // A plain trailing count is shared only by items of one kind joined in
+      // one phrase; "x-x بار" (distributive) always means each.
+      if(ids.every(Boolean)&&(distributive||sameKind)){
+        const count=countValue(shared[2]);if(!safe(count))return clarify;
+        const updates=ids.flatMap(id=>id!.split('+').map(x=>({id:x,count})));
+        if(updates.some(u=>PRAISE_IDS.has(u.id))&&!distributive&&!sameKind)return null;
+        return {intent:'add',updates};
+      }
+    }
+  }
+  // One marker for several Surahs: "سورہ یس ملک واقعہ", "surah yaseen mulk waqia".
+  const marked=new RegExp('^'+marker+'(.+?)(?:\\s+([0-9]+(?:[,،٬][0-9]+)*)\\s*'+unit+'?)?$','iu').exec(line);
+  if(marked&&!/\d/u.test(marked[1])){
+    const words=marked[1].split(/[\s،,]+/u).filter(w=>!/^(?:اور|aur|and)$/iu.test(w));
+    const ids:string[]=[];
+    for(let i=0;i<words.length;){
+      let found:string|undefined,used=0;
+      for(let len=Math.min(3,words.length-i);len>=1&&!found;len--){const id=resolveName('surah '+words.slice(i,i+len).join(' '));if(id?.startsWith('surah_')){found=id;used=len;}}
+      if(!found)return null;
+      ids.push(found);i+=used;
+    }
+    if(ids.length>=2){
+      const count=marked[2]?countValue(marked[2]):1;if(!safe(count))return clarify;
+      return {intent:'add',updates:ids.map(id=>({id,count}))};
+    }
+  }
+  return null;
+}
+// Items reported by name with no count. A known Surah is one reading; a zikr
+// needs its count; everyday praise on its own is conversation.
+function nameOnly(id:string,line:string,explicit:boolean,completed:boolean):Extraction|'one'|null{
+  // /add (and the voice name probe) keep the earlier meaning: an explicitly
+  // submitted name with no count is one reading.
+  if(explicit)return 'one';
+  if(id.startsWith('surah_'))return markedSurah(line)||bareDistinctive.has(id)||explicit||completed?'one':null;
+  if(id==='quran'||id==='para')return completed||explicit||/(?:ختم|khatam|مکمل)/iu.test(line)?'one':{intent:'clarify',updates:[],reason:'needs_count'};
+  if(PRAISE_IDS.has(id))return explicit||completed?{intent:'clarify',updates:[],reason:'needs_count'}:null;
+  return {intent:'clarify',updates:[],reason:'needs_count'};
 }
 export function structured(text:string, explicit=false,custom:CustomZikr[]=[]):Extraction|null {
-  if(isSnapshot(text))return explicit?clarify:ignored;
+  if(isSnapshot(text))return explicit?{intent:'clarify',updates:[],reason:'snapshot'}:{intent:'ignore',updates:[],reason:'snapshot'};
   // A spoken comma can occur between the endpoints. Parse a complete
   // standalone range before splitting comma-separated independent reports.
   const wholeRange=parseSurahRange(text);
   if(wholeRange?.kind==='valid')return {intent:'add',updates:wholeRange.report.updates};
+  const whole=wholeMessage(text,custom);
+  if(whole)return whole;
   const lines=splitReportLines(text);
   if(!lines.length)return ignored;
   if(lines.some(l=>/^\d{1,3}\.\s*سور[ہۃةت].*=/u.test(l)))return clarify;
-  if(lines.some(l=>/[-−]\s*\d|\d[.٫]\d/u.test(l)))return clarify;
+  if(lines.some(l=>/(?:^|[\s=:])[-−]\d/u.test(l)))return {intent:'clarify',updates:[],reason:'negative'};
+  if(lines.some(l=>/\d[.٫]\d|\d\s*[-–—]\s*\d/u.test(l)))return clarify;
   const updates:Delta[]=[],newItems:NewZikr[]=[];
-  for(const line of lines){
-    if(/[?؟]/u.test(line))return null;
-    if(/^(?:پارہ|para|juz|جز)\s+(?:نمبر|number|no\.?)\s+([0-9]{1,2})$/iu.test(line)){
-      const ordinal=Number(line.match(/\d+$/u)?.[0]);
-      if(ordinal>=1&&ordinal<=30){updates.push({id:'para',count:1});continue;}return clarify;
+  let needsCount=false;
+  for(const original of lines){
+    if(/[?؟]/u.test(original))return null;
+    let line=original,item=parseLine(line);
+    // "الحمدللہ درود پاک 500 مکمل", "درود پاک 500 الحمدللہ": the praise word is
+    // a greeting around the report, not a second item.
+    if(item===null&&(praiseWord.test(line)||praiseTail.test(line))){
+      const stripped=line.replace(praiseWord,'').replace(praiseTail,'').trim();
+      if(stripped&&stripped!==line&&!PRAISE_IDS.has(resolveName(stripped,custom)||'')){line=stripped;item=parseLine(line);}
     }
-    const group=groupedQuls(line);if(group){if(group.intent!=='add')return group;updates.push(...group.updates);continue;}
-    const range=structuredRange(line);
-    if(range){if(range.intent!=='add')return range;updates.push(...range.updates);continue;}
-    const numbered=numberedSurah(line);if(numbered){if(numbered.intent!=='add')return numbered;updates.push(...numbered.updates);continue;}
+    if(item===null)return null;
+    if(item==='needs_count'){needsCount=true;continue;}
+    if('intent' in item)return item;
+    updates.push(...item.updates);newItems.push(...item.newItems);
+  }
+  if(needsCount)return {intent:'clarify',updates:[],reason:'needs_count'};
+  const merged=new Map<string,number>();
+  for(const u of updates){const sum=(merged.get(u.id)||0)+u.count;if(!safe(sum))return clarify;merged.set(u.id,sum);}
+  return {intent:'add',updates:[...merged].map(([id,count])=>({id,count})),...(newItems.length?{newItems}:{})};
+
+  function parseLine(line:string):{updates:Delta[];newItems:NewZikr[]}|Extraction|'needs_count'|null{
     const reported=reportBody(line);
+    const para=/^(?:(?:پارہ|para|juz|جز)\s+(?:نمبر|number|no\.?)\s+([0-9]{1,2})|(?:\S+واں|پہلا|دوسرا|تیسرا|چوتھا|چھٹا|[0-9]{1,2}(?:st|nd|rd|th|واں))\s+(?:پارہ|para|juz|جز)|(?:پارہ|para)\s+(?:عم|amma|amm))$/iu.exec(reported);
+    if(para){
+      const ordinal=para[1]?Number(para[1]):1;
+      return ordinal>=1&&ordinal<=30?{updates:[{id:'para',count:1}],newItems:[]}:clarify;
+    }
+    const group=groupedQuls(line);if(group)return group.intent!=='add'?group:{updates:group.updates,newItems:[]};
+    const range=structuredRange(line);
+    if(range)return range.intent!=='add'?range:{updates:range.updates,newItems:[]};
+    const numbered=numberedSurah(line);if(numbered)return numbered.intent!=='add'?numbered:{updates:numbered.updates,newItems:[]};
     const completed=reportSuffix.test(line)||/^(?:i read|i recited)\s+/iu.test(line);
     const a=after.exec(reported), b=before.exec(reported);
     let id:string|undefined, qty:number|undefined;
@@ -142,24 +271,23 @@ export function structured(text:string, explicit=false,custom:CustomZikr[]=[]):E
       // 'Para 5' may mean the fifth para, not five completed paras. Explicit
       // quantity-first reports or units/equal signs disambiguate.
       if(id==='para'&&a&&!b&&!/[=]|(?:times?|bar|baar|dafa|martaba|بار|مرتبہ|دفعہ|دفعا)\s*$/iu.test(line))return clarify;
-      updates.push({id,count:qty});continue;}
+      return {updates:[{id,count:qty}],newItems:[]};}
     // Transcription punctuation belongs to the sentence, not the saved zikr alias.
     const candidate=(a?.[1]||b?.[2]||(explicit||completed||protectedExtraName(reported)?reported:'')).replace(/[.,،۔:؛;!?؟]+$/u,'').trim();
     const extra=extraZikrName(candidate);
-    if(extra){const count=qty??(a?countValue(a[2]):b?countValue(b[1]):1);if(!safe(count))return clarify;
+    if(extra){
+      const count=qty??(a?countValue(a[2]):b?countValue(b[1]):1);if(!safe(count))return clarify;
       const existing=resolveName(candidate,custom);
-      if(existing)updates.push({id:existing,count});else newItems.push({label:extra.label,sourceName:candidate,count});
-      continue;}
+      return existing?{updates:[{id:existing,count}],newItems:[]}:{updates:[],newItems:[{label:extra.label,sourceName:candidate,count}]};
+    }
     const bare=resolveName(reported,custom)||(markerPrefix.test(reported)?rangeEndpoint(reported):undefined);
-    // Only standalone surah reports with an explicit Surah marker; plain praise is conversation.
-    if(bare&&(explicit||completed||(bare.startsWith('surah_')&&markedSurah(reported)))){
-      updates.push({id:bare,count:1});continue;
+    if(bare){
+      const rule=nameOnly(bare,reported,explicit,completed);
+      if(rule==='one')return {updates:[{id:bare,count:1}],newItems:[]};
+      if(rule)return 'needs_count';
     }
     return null;
   }
-  const merged=new Map<string,number>();
-  for(const u of updates){const sum=(merged.get(u.id)||0)+u.count;if(!safe(sum))return clarify;merged.set(u.id,sum);}
-  return {intent:'add',updates:[...merged].map(([id,count])=>({id,count})),...(newItems.length?{newItems}:{})};
 }
 export function validateExtraction(v:unknown,custom:CustomZikr[]=[],sourceText?:string):Extraction {
   if(!v||typeof v!=='object')throw new Error('Invalid model response');
@@ -204,7 +332,7 @@ export class OpenAIExtractor {
   }
   async extract(text:string,explicit=false,custom:CustomZikr[]=[]):Promise<Extraction>{
     if(!text.trim())return ignored;
-    if(isSnapshot(text))return explicit?clarify:ignored;
+    if(isSnapshot(text))return explicit?{intent:'clarify',updates:[],reason:'snapshot'}:{intent:'ignore',updates:[],reason:'snapshot'};
     if(text.length>12000)return clarify;
     if(/[?؟]\s*$/u.test(text.trim()))return explicit?clarify:ignored;
     if(/\d\s*(?:یا|or)\s*\d/iu.test(normalizeSpokenNumbers(text)))return clarify;
@@ -220,6 +348,11 @@ export class OpenAIExtractor {
       if(results.some(r=>r.intent!=='add'))return clarify;
       return validateExtraction({intent:'add',updates:results.flatMap(r=>r.updates),newItems:results.flatMap(r=>r.newItems||[])},custom,text);
     }
+    // A message that is only a number is never a new report by itself.
+    if(!explicit&&/^\s*[0-9]+(?:[,،٬][0-9]+)*\s*[۔.!]*\s*$/u.test(normalizeSpokenNumbers(text)))return {intent:'ignore',updates:[],reason:'chat'};
+    // Plain chat (no number, no catalog name, no Surah/zikr word, no reading
+    // verb) is not sent to OpenAI and gets no reply.
+    if(!explicit&&!/\d/u.test(normalizeSpokenNumbers(text))&&!mentionsCatalog(text,custom)&&!/(?:پڑھ|تلاوت|parh|padh|recite|read)/iu.test(text))return {intent:'ignore',updates:[],reason:'chat'};
     // Do not send obviously conversational greetings to OpenAI.
     if(!explicit&&/^(السلام علیکم|وعلیکم السلام|جزاک اللہ|جزاک اللہ خیر|آمین|امین|الحمدللہ|ماشاء اللہ|سبحان اللہ|اللہ اکبر|جزاک اللہ خیرا)[۔!\s]*$/u.test(text))return ignored;
     if(!this.key)return explicit?clarify:ignored; // Basic test mode: only deterministic reports, never guessed counts.
@@ -244,6 +377,9 @@ export class OpenAIExtractor {
     const end=after.exec(line),start=before.exec(line);
     const name=end?.[1]||start?.[2]||line;
     const token=end?.[2]||start?.[1];
+    // A number word that was not understood (e.g. آدھا) next to the only digit
+    // must not pin the AI to a partial number.
+    if(quantityModifier.test(line))return clarify;
     const fixedCount=!rangeEvidence&&token&&!/\n/u.test(line)&&(line.match(new RegExp(countToken,'gu'))||[]).length===1?countValue(token):undefined;
     if(fixedCount!==undefined&&!safe(fixedCount))return clarify;
     const hints=nameHints(name,custom);
@@ -332,7 +468,7 @@ export class OpenAIExtractor {
     // with a short leading/trailing silence, preserving voice pitch.
     return this.convertAudio(bytes,['-af','highpass=f=65,atempo=0.9,apad=pad_dur=0.35,adelay=200:all=1','-ac','1','-ar','16000','-c:a','pcm_s16le','-f','wav']);
   }
-  async transcribeBilingual(bytes:Buffer,ext:'ogg'|'wav'):Promise<string>{
+  async transcribeBilingual(bytes:Buffer,ext:'ogg'|'wav',glossary=false):Promise<string>{
     if(!bytes.length||bytes.length>10*1024*1024)throw Error('Audio too large or empty');
     const form=new FormData();
     form.set('model','gpt-transcribe');
@@ -341,7 +477,11 @@ export class OpenAIExtractor {
     form.append('languages[]','ur');form.append('languages[]','ar');
     // This exact prompt and language pair were successful on both actual
     // uploaded clips. No example number or target phrase is supplied.
-    form.set('prompt','پاکستانی اردو اور عربی میں دینی اذکار اور قرآن کی آیات کی رپورٹ۔ جو الفاظ اور تعداد واقعی بولے گئے ہیں، وہی لکھیں۔ ترجمہ، اضافہ یا اپنی طرف سے تعداد نہ لکھیں۔');
+    // The second pass also gets the group's own vocabulary and number-word
+    // spellings. The first pass stays prompt-neutral, and both must still agree
+    // on the count, so a word the glossary suggested cannot count on its own.
+    const vocabulary=' الفاظ کی درست املا (صرف اگر آڈیو میں ہوں): درود پاک، آیت الکرسی، آیت کریمہ، تلبیہ، استغفار، چاروں قل، سورۃ یٰسین، سورۃ الملک، سورۃ الرحمن، سورۃ الواقعہ، سورۃ الکہف، سورۃ المزمل، سورۃ التین، پارہ، ختم قرآن۔ اعداد الگ الگ لکھیں: سو بار، پانچ سو، سوا لاکھ، ڈیڑھ ہزار، ڈھائی سو، ساڑھے تین سو۔';
+    form.set('prompt','پاکستانی اردو اور عربی میں دینی اذکار اور قرآن کی آیات کی رپورٹ۔ جو الفاظ اور تعداد واقعی بولے گئے ہیں، وہی لکھیں۔ ترجمہ، اضافہ یا اپنی طرف سے تعداد نہ لکھیں۔'+(glossary?vocabulary:''));
     const result=await this.call('audio/transcriptions',form);
     if(typeof result.text!=='string')throw Error('Transcription failed');
     return result.text;
@@ -375,7 +515,7 @@ export class OpenAIExtractor {
       // can still make correlated mistakes, so no guaranteed accuracy.
       const ogg=bytes.subarray(0,4).toString('ascii')==='OggS';
       const wav=await this.audioWav(bytes);
-      return Promise.all([this.transcribeBilingual(ogg?bytes:await this.convertAudio(bytes,['-ac','1','-ar','16000','-c:a','pcm_s16le','-f','wav']),ogg?'ogg':'wav'),this.transcribeBilingual(wav,'wav')]);
+      return Promise.all([this.transcribeBilingual(ogg?bytes:await this.convertAudio(bytes,['-ac','1','-ar','16000','-c:a','pcm_s16le','-f','wav']),ogg?'ogg':'wav'),this.transcribeBilingual(wav,'wav',true)]);
     }
     const mp3=await this.audioMp3(bytes);
     const other=this.transcriptionModel==='gpt-4o-transcribe'?'gpt-4o-mini-transcribe':'gpt-4o-transcribe';

@@ -1,4 +1,7 @@
 # Dastak AI
+
+## 1.1.13 audit-fix candidate (not deployed)
+Fixes every finding of the 19 Dec 2026 audit. See CHANGELOG-1.1.13.md for the full list, the behaviour changes and the decisions still open. In short: Urdu fractions (سوا لاکھ، ڈیڑھ ہزار، ساڑھے تین سو), Roman Urdu 21–99 and "1.5 hazar" are counted exactly; "سورہ تین" is Surah At-Tin; dashes, emoji and bold no longer block reports; a known Surah name alone counts as one, a zikr name alone asks for its count; lists in any order, "تمام سورتیں", shared and "3-3 بار" counts work; voice-note chat gets no reply; the voice number confirmation survives a "جی" in between; a report during the /reset confirmation no longer cancels it; one bad message can no longer stop the queue; replies are one-line receipts by default (REPLY_MODE=full restores the full list).
 A small, single-group WhatsApp recitation record keeper for Dastak. It is a deployable TypeScript worker, not a website. Uses Baileys 7.2.3, PostgreSQL, OpenAI (only message extraction/transcription), and FFmpeg. Node.js 24+, Docker and Railway supported.
 
 ## 1.1.12 member reporting candidate (includes 1.1.11 audit fixes)
@@ -98,7 +101,7 @@ Forwarded messages and long copied cumulative lists are not added automatically,
 | /total | anyone | Full current totals |
 | /last | anyone | Full archived totals from last completed week |
 | /add درود پاک 100 | anyone | Explicit new recitation report |
-| /template | anyone | Copyable zero template (does not change state) |
+| /template | admin only | Copyable zero template (does not change state) |
 | /seed | admin only | First-time exact latest-total import, as reply or inline |
 | /set درود پاک=500 | admin only | Set the absolute count to 500, not +500 |
 | /set surah_036=10 | admin only | Set by canonical ID |
