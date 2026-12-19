@@ -4,7 +4,7 @@
 - **Verification:** `tsc --noEmit` clean. `npm test` with a disposable local PostgreSQL 16 (`TEST_DATABASE_URL`):
   **99 tests, 99 passed, 0 failed, 0 skipped** — the 81 existing tests (including the 7 PostgreSQL tests, run for the
   first time) and 18 new regression tests in `test/v1-1-13-audit-fixes.test.ts`.
-- Six existing assertions were changed on purpose because the behaviour they pinned was an audit finding (dash
+- Five existing assertions were changed on purpose because the behaviour they pinned was an audit finding (dash
   separator, zikr without count, ASR question mark, reset during confirmation, voice-answer window start). Each change
   is commented in the test.
 - Not exercised: real WhatsApp delivery, real audio, live OpenAI answers, `index.ts` end to end.
