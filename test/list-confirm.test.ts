@@ -81,3 +81,19 @@ test('PostgreSQL v1.1.19 list: nothing is added until the same member says yes; 
     assert.equal((await counts()).surah_112,0);
   }finally{await store.pool.end();}
 });
+
+test('PostgreSQL v1.1.19: a reply quotes the member\'s own message, and the quote is cleared once sent',{skip:!url},async()=>{
+  const store=new Store(url!),group='quote-test-'+randomBytes(8).toString('hex');
+  try{
+    await store.init();
+    await store.record({group,id:'seed',actor:'admin',admin:true,action:{type:'seed',counts:zeroCounts()}});
+    while(true){const p=await store.pending(group);if(!p)break;await store.delivered(p.seq);}
+    const list=await read('ذاکرہ خاتون\nذکر 10000\nسورہ اخلاص 23500');
+    await store.record({group,id:'list',actor:'alice',admin:false,action:{type:'list_pending',list},quote:{id:'list',participant:'123@lid',text:'ذاکرہ خاتون'}});
+    const item=(await store.pending(group))!;
+    assert.equal(item.message_id,'list');assert.equal(item.quote_id,'list');assert.equal(item.quote_participant,'123@lid');assert.equal(item.quote_text,'ذاکرہ خاتون');
+    await store.delivered(item.seq);
+    const row=(await store.pool.query('SELECT quote_participant,quote_text FROM dastak_outbox WHERE seq=$1',[item.seq])).rows[0];
+    assert.equal(row.quote_participant,null);assert.equal(row.quote_text,null);
+  }finally{await store.pool.end();}
+});

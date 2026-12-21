@@ -29,7 +29,8 @@ export type Action =
   | {type:'reply'; text:string};
 export type InboxInput={id:string;payload:string;delivery:'notify'|'append';receivedAt:number};
 export type InboxRow={seq:string;message_id:string;payload:string;delivery:'notify'|'append';received_at:Date};
-export type Incoming={id:string; actor:string; group:string; admin:boolean; action:Action; boundaryAt?:number; actorAliases?:string[]; actorLabel?:string; memberReport?:MemberReportOptions};
+export type Quote={id:string;participant:string;text:string};
+export type Incoming={quote?:Quote;id:string; actor:string; group:string; admin:boolean; action:Action; boundaryAt?:number; actorAliases?:string[]; actorLabel?:string; memberReport?:MemberReportOptions};
 type State={started_at:Date;group_id:string; period:number; seeded:boolean; counts:Counts; custom_items:CustomZikr[]; reset_token:string|null; reset_actor:string|null; reset_expires:Date|null; reset_period:number|null; reset_version:number|null; revision:number};
 export const schema=`
 CREATE TABLE IF NOT EXISTS dastak_state (
@@ -71,6 +72,9 @@ CREATE TABLE IF NOT EXISTS dastak_outbox (
 );
 ALTER TABLE dastak_outbox ADD COLUMN IF NOT EXISTS recipient_actor text;
 ALTER TABLE dastak_outbox ADD COLUMN IF NOT EXISTS discarded_at timestamptz;
+ALTER TABLE dastak_outbox ADD COLUMN IF NOT EXISTS quote_id text;
+ALTER TABLE dastak_outbox ADD COLUMN IF NOT EXISTS quote_participant text;
+ALTER TABLE dastak_outbox ADD COLUMN IF NOT EXISTS quote_text text;
 CREATE TABLE IF NOT EXISTS dastak_inbox (
  seq bigserial PRIMARY KEY, group_id text NOT NULL, message_id text NOT NULL,
  payload text NOT NULL, delivery text NOT NULL CHECK(delivery IN ('notify','append')),
@@ -402,11 +406,12 @@ export class Store{
         }
       }
       if(changes)await c.query('UPDATE dastak_events SET changes=$3 WHERE group_id=$1 AND message_id=$2',[m.group,m.id,JSON.stringify(changes)]);
-      if(reply!==null)await c.query('INSERT INTO dastak_outbox(group_id,message_id,body) VALUES($1,$2,$3)',[m.group,m.id,reply]);
+      // The answer quotes the member's own message, so each person sees which reply is theirs.
+      if(reply!==null)await c.query('INSERT INTO dastak_outbox(group_id,message_id,body,quote_id,quote_participant,quote_text) VALUES($1,$2,$3,$4,$5,$6)',[m.group,m.id,reply,m.quote?.id??null,m.quote?.participant??null,m.quote?m.quote.text.slice(0,200):null]);
     });
   }
-  async pending(group:string){return (await this.pool.query('SELECT seq,message_id,body,recipient_actor,attempts FROM dastak_outbox WHERE group_id=$1 AND delivered_at IS NULL AND discarded_at IS NULL ORDER BY (recipient_actor IS NOT NULL),seq LIMIT 1',[group])).rows[0] as {seq:string;message_id:string;body:string;recipient_actor:string|null;attempts:number}|undefined;}
-  async delivered(seq:string){await this.pool.query("UPDATE dastak_outbox SET delivered_at=now(),body=CASE WHEN recipient_actor IS NOT NULL THEN '' ELSE body END WHERE seq=$1",[seq]);}
+  async pending(group:string){return (await this.pool.query('SELECT seq,message_id,body,recipient_actor,attempts,quote_id,quote_participant,quote_text FROM dastak_outbox WHERE group_id=$1 AND delivered_at IS NULL AND discarded_at IS NULL ORDER BY (recipient_actor IS NOT NULL),seq LIMIT 1',[group])).rows[0] as {seq:string;message_id:string;body:string;recipient_actor:string|null;attempts:number;quote_id:string|null;quote_participant:string|null;quote_text:string|null}|undefined;}
+  async delivered(seq:string){await this.pool.query("UPDATE dastak_outbox SET delivered_at=now(),quote_participant=NULL,quote_text=NULL,body=CASE WHEN recipient_actor IS NOT NULL THEN '' ELSE body END WHERE seq=$1",[seq]);}
   async discardPrivate(seq:string){await this.pool.query("UPDATE dastak_outbox SET discarded_at=now(),body='' WHERE seq=$1 AND recipient_actor IS NOT NULL AND delivered_at IS NULL",[seq]);}
   // A message that keeps failing is moved aside after `max` attempts so it
   // cannot block every report behind it. Returns true when it was moved.

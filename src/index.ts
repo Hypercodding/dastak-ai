@@ -104,7 +104,8 @@ async function flush(){
           else{safeLog('Private report delivery pending.');break;}
         }
       }else{
-        await socket.sendMessage(cfg.group,{text:item.body});
+        const quoted=item.quote_id&&item.quote_participant?{key:{remoteJid:cfg.group,id:item.quote_id,participant:item.quote_participant,fromMe:false},message:{conversation:item.quote_text||''}}:undefined;
+        await socket.sendMessage(cfg.group,{text:item.body},quoted?{quoted}:undefined);
         await store.delivered(item.seq);
       }
     }
@@ -248,12 +249,14 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
   // Each committed event and its full response are persisted in a single transaction.
   const actorLabel=['add','edit','voice_pending','voice_confirm','list_pending','list_answer'].includes(action.type)?encryptMemberName(m.pushName,group,actor,secret):undefined;
   const memberReport=action.type==='members'&&admin&&roster?{roster,key:secret}:undefined;
-  try{await store.record({id,group,actor,admin,action,actorAliases,actorLabel,memberReport,boundaryAt:weekBoundary(timestamp,receivedAt)});}
+  // Replies quote the member's report (for an edit, the original report).
+  const quote={id:edit?.targetId??id,participant:m.key.participant,text:text||(voice?'🎤 وائس نوٹ':'')};
+  try{await store.record({id,group,actor,admin,action,actorAliases,actorLabel,memberReport,quote,boundaryAt:weekBoundary(timestamp,receivedAt)});}
   catch(e){
     // No count has been committed if validation failed. Database errors are not misreported as success.
     if(e instanceof Error&&(['Count limit exceeded','Invalid delta','Invalid new zikr','Conflicting zikr alias','Ambiguous historical zikr records','Unknown zikr cannot be a Surah','Unknown Surah','Too many new zikr items','Custom zikr limit reached','Edit conflicts with current totals'].includes(e.message))){
       action={type:'reply',text:'تعداد درست نہیں، اندراج نہیں ہوا۔'};
-      await store.record({id,group,actor,admin,action,actorAliases,boundaryAt:weekBoundary(timestamp,receivedAt)});
+      await store.record({id,group,actor,admin,action,actorAliases,quote,boundaryAt:weekBoundary(timestamp,receivedAt)});
     }else throw e;
   }
   safeLog('Event committed: '+action.type+'.');
