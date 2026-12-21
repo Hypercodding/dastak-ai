@@ -1,7 +1,7 @@
 node_modules
+test
+.git
 .env
 .env.*
-.git
+*.log
 backups
-*.dump
-*.zip
