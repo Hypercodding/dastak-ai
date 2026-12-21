@@ -1,4 +1,5 @@
 import {render,zeroCounts,parseSeed,resolveName,byId,digits,parseIntegerCount,MAX_COUNT,knownId,type CustomZikr} from './catalog.ts';
+import {weeklyLabelError} from './list-confirm.ts';
 import type {Action} from './db.ts';
 export const help=`دستک اسسٹنٹ
 /total — موجودہ مکمل ریکارڈ
@@ -12,6 +13,8 @@ export const help=`دستک اسسٹنٹ
 /seed zero — خالی ابتدائی ریکارڈ
 /set درود پاک=500 — موجودہ تعداد درست کریں
 /check — اصل رپورٹ پر reply دے کر اندراج دیکھیں
+/zikr یا سلام — اس ہفتے کا ذکر مقرر کریں («ذکر 3200» اسی میں جائے گا)
+/zikr — اس ہفتے کا ذکر دیکھیں
 /members — موجودہ ہفتے کی ممبر وار رپورٹ (نجی چیٹ)
 /members last — گزشتہ نشست کی ممبر وار رپورٹ (نجی چیٹ)
 /undo — اصل اندراج کے پیغام پر reply
@@ -40,6 +43,13 @@ export function command(text:string,quotedText?:string,quotedId?:string,custom:C
       const count=parseIntegerCount(x[2]);
       if(!id||!Number.isSafeInteger(count)||count<0||count>MAX_COUNT)return message('نام یا تعداد درست نہیں۔');
       return {type:'set',id,count};
+    }
+    case 'zikr':
+    case 'zikar':{
+      if(!arg)return {type:'weekly_show'};
+      if(['clear','off','ختم','ہٹائیں'].includes(arg.toLowerCase()))return {type:'weekly_set',label:''};
+      const label=arg.replace(/\s+/gu,' ').trim(),bad=weeklyLabelError(label);
+      return bad?message(bad):{type:'weekly_set',label};
     }
     case 'check':return quotedId?{type:'check',target:quotedId}:message('اصل رپورٹ پر reply دے کر /check لکھیں۔');
     case 'undo':return quotedId?{type:'undo',target:quotedId}:message('اصل اندراج کے پیغام پر reply دے کر /undo لکھیں۔');

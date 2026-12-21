@@ -11,7 +11,7 @@ import {pairingPage} from './pairing-page.ts';
 import {makeInboxInput,makeRevokeInboxInput,makeEditInboxInput,processInboxRow,type EditMetadata} from './inbox.ts';
 import {cancelItem} from './edits.ts';
 import {decideVoice,countOnly} from './voice.ts';
-import {isMemberList,readList,hasItems,listAnswer} from './list-confirm.ts';
+import {isMemberList,readList,hasItems,listAnswer,applyWeekly,weeklyGeneric} from './list-confirm.ts';
 import {acceptReceipt,weekBoundary} from './receipt-policy.ts';
 import {encryptMemberName,decryptReport,type MemberIdentity} from './member-reports.ts';
 import {memberJids,isGroupAdmin,rosterMember,privateAdminDestination} from './member-delivery.ts';
@@ -175,6 +175,7 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
       const cancelId=cancelItem(parsed.text,custom);
       if(cancelId)return {type:'edit',target:edit.targetId,version:edit.version,updates:[],cancelId};
       try{
+        parsed.text=applyWeekly(parsed.text,current?.weekly_period===current?.period?current?.weekly_zikr:null);
         // A corrected list keeps the lines that are clear; unclear lines add nothing.
         if(isMemberList(parsed.text)){
           const list=await readList(parsed.text,line=>ai.extract(line,parsed.explicit,custom),custom);
@@ -224,6 +225,10 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
     if(!current?.seeded)return null;
     // «ہاں» / «نہیں» answers the member's own waiting list (if any).
     const answer=cmd.explicit?null:listAnswer(cmd.text);
+    // "ذکر 3200" means this week's zikr, once an admin has set it with /zikr.
+    const weekly=current.weekly_period===current.period?current.weekly_zikr:null;
+    if(!weekly&&weeklyGeneric(cmd.text))return {type:'reply',text:'کون سا ذکر؟ اس ہفتے کا ذکر ابھی مقرر نہیں ہوا۔ ذکر کا نام لکھ کر بھیجیں (مثلاً: یا سلام 3200)، یا ایڈمن /zikr یا سلام لکھ کر مقرر کریں۔'};
+    cmd.text=applyWeekly(cmd.text,weekly);
     if(answer)return {type:'list_answer',answer};
     if(isMemberList(cmd.text)){
       try{
