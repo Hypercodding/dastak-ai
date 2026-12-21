@@ -102,10 +102,16 @@ function itemLabel(id:string,custom:CustomZikr[]){return byId.get(id)?.prefix.re
 // One short line per changed item instead of the whole 143-line list.
 export function receiptText(title:string,before:Counts,after:Counts,custom:CustomZikr[]):string{
   const ids=Object.keys(after).filter(id=>after[id]!==before[id]);
-  const lines=ids.map(id=>{
-    const delta=(after[id]??0)-(before[id]??0);
-    return itemLabel(id,custom)+' '+(delta>=0?'+':'−')+Math.abs(delta).toLocaleString('en-IN')+' (کل: '+shownCount(id,after[id])+')';
-  });
+  const delta=(id:string)=>(after[id]??0)-(before[id]??0);
+  const n=(v:number)=>Math.abs(v).toLocaleString('en-IN');
+  // A member's own reading: a short thanks and the numbers. Admin corrections stay plain.
+  if(title.startsWith('✅')&&ids.length&&ids.every(id=>delta(id)>0)){
+    if(ids.length===1){const id=ids[0];return 'جزاک اللہ خیراً 🌸\n'+itemLabel(id,custom)+' *+'+n(delta(id))+'*\nمجموعہ: *'+shownCount(id,after[id])+'*';}
+    const lines=ids.map(id=>itemLabel(id,custom)+' *+'+n(delta(id))+'* (مجموعہ: '+shownCount(id,after[id])+')');
+    const shown=lines.length>8?[...lines.slice(0,6),'… اور '+(lines.length-6)+' مزید']:lines;
+    return 'جزاک اللہ خیراً 🌸\n'+shown.join('\n');
+  }
+  const lines=ids.map(id=>itemLabel(id,custom)+' '+(delta(id)>=0?'+':'−')+n(delta(id))+' (کل: '+shownCount(id,after[id])+')');
   const shown=lines.length>8?[...lines.slice(0,6),'… اور '+(lines.length-6)+' مزید']:lines;
   return title+'\n'+(shown.length?shown.join('\n'):'کوئی تعداد تبدیل نہیں ہوئی۔')+'\nمکمل فہرست: /total';
 }
