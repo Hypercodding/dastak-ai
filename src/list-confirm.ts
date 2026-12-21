@@ -48,6 +48,21 @@ export function genericOnly(line:string):boolean{
   // "سورہ 2 3 بار" names Surah 2: only a single count with a generic word is unclear.
   return !!name&&generic.test(name)&&(digits(line).match(/[0-9][0-9,،٬]*/gu)||[]).length===1;
 }
+// The group's zikr of the week: "ذکر 3200" / "Zikar\n3200" means that zikr.
+const countOf=(line:string)=>(digits(line).match(/[0-9][0-9,،٬]*/u)||[''])[0];
+export function weeklyGeneric(text:string){return genericOnly(text.replace(/\s+/gu,' ').trim());}
+export function applyWeekly(text:string,label:string|null|undefined):string{
+  if(!label)return text;
+  if(weeklyGeneric(text))return label+' '+countOf(text);
+  return text.split(/\r?\n/u).map(l=>genericOnly(l.trim())?label+' '+countOf(l):l).join('\n');
+}
+export function weeklyLabelError(label:string):string|null{
+  if(!label)return 'ذکر کا نام لکھیں۔';
+  if(/[0-9]/u.test(digits(label)))return 'نام میں تعداد نہ لکھیں۔';
+  if(label.length>60)return 'نام بہت لمبا ہے۔';
+  if(generic.test(normalize(label))||generic.test(label.trim()))return 'پورا نام لکھیں، مثلاً: /zikr یا سلام';
+  return null;
+}
 type Extract=(line:string)=>Promise<Extraction>;
 // Each line is read on its own, so one unclear line does not block the rest.
 // Lines with no number that read as chat (a name heading, a greeting) are

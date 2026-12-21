@@ -2,7 +2,7 @@ import {confusableVerse,verseClarification} from './devotional.ts';
 import pg from 'pg';
 import type {PoolClient} from 'pg';
 import {randomBytes} from 'node:crypto';
-import {render, zeroCounts, applyDeltas, byId, entries, knownId, mergeNewZikr, MAX_COUNT, type Counts, type Delta, type CustomZikr, type NewZikr} from './catalog.ts';
+import {render, zeroCounts, applyDeltas, byId, entries, knownId, mergeNewZikr, resolveName, MAX_COUNT, type Counts, type Delta, type CustomZikr, type NewZikr}  from './catalog.ts';
 import {applyVoiceCount,candidateLabel,type VoiceCandidate} from './voice.ts';
 import {deltasToContribution,oldContribution,replaceContribution,type Contribution} from './edits.ts';
 import {listQuestion,hasItems,knownUpdates,LIST_CONFIRM_MINUTES,type PendingList} from './list-confirm.ts';
@@ -14,6 +14,8 @@ export type Action =
   | {type:'voice_pending';candidate:VoiceCandidate}
   | {type:'voice_confirm';count:number;quotedId?:string}
   | {type:'list_pending';list:PendingList}
+  | {type:'weekly_set';label:string}
+  | {type:'weekly_show'}
   | {type:'list_answer';answer:'yes'|'no'}
   | {type:'delete';target:string;version:number}
   | {type:'template'}
@@ -31,7 +33,7 @@ export type InboxInput={id:string;payload:string;delivery:'notify'|'append';rece
 export type InboxRow={seq:string;message_id:string;payload:string;delivery:'notify'|'append';received_at:Date};
 export type Quote={id:string;participant:string;text:string};
 export type Incoming={quote?:Quote;id:string; actor:string; group:string; admin:boolean; action:Action; boundaryAt?:number; actorAliases?:string[]; actorLabel?:string; memberReport?:MemberReportOptions};
-type State={started_at:Date;group_id:string; period:number; seeded:boolean; counts:Counts; custom_items:CustomZikr[]; reset_token:string|null; reset_actor:string|null; reset_expires:Date|null; reset_period:number|null; reset_version:number|null; revision:number};
+type State={started_at:Date;group_id:string; period:number; seeded:boolean; counts:Counts; custom_items:CustomZikr[]; reset_token:string|null; reset_actor:string|null; reset_expires:Date|null; reset_period:number|null; reset_version:number|null; revision:number; weekly_zikr?:string|null; weekly_period?:number|null};
 export const schema=`
 CREATE TABLE IF NOT EXISTS dastak_state (
  group_id text PRIMARY KEY, period integer NOT NULL DEFAULT 1, seeded boolean NOT NULL DEFAULT false,
@@ -52,6 +54,8 @@ ALTER TABLE dastak_events ADD COLUMN IF NOT EXISTS revoked boolean NOT NULL DEFA
 ALTER TABLE dastak_events ADD COLUMN IF NOT EXISTS pending_voice jsonb;
 ALTER TABLE dastak_events ADD COLUMN IF NOT EXISTS pending_until timestamptz;
 ALTER TABLE dastak_events ADD COLUMN IF NOT EXISTS pending_list jsonb;
+ALTER TABLE dastak_state ADD COLUMN IF NOT EXISTS weekly_zikr text;
+ALTER TABLE dastak_state ADD COLUMN IF NOT EXISTS weekly_period integer;
 ALTER TABLE dastak_events ADD COLUMN IF NOT EXISTS linked_report_id text;
 ALTER TABLE dastak_events ADD COLUMN IF NOT EXISTS actor_label text;
 CREATE INDEX IF NOT EXISTS dastak_events_group_period ON dastak_events(group_id,period);
@@ -147,7 +151,7 @@ export class Store{
       let changes:Record<string,{before:number|null;after:number|null}>|null=null;
       const a=m.action;
       let custom=s.custom_items||[];
-      const requireAdmin=['template','seed','set','check','undo','reset_request','reset_confirm','members'].includes(a.type);
+      const requireAdmin=['weekly_set','template','seed','set','check','undo','reset_request','reset_confirm','members'].includes(a.type);
       const boundary=new Date(Math.min(m.boundaryAt??Date.now(),Date.now()));
       const actors=[...new Set([m.actor,...(m.actorAliases||[])])];
       async function isRevokedBeforeReceipt(id:string){
@@ -168,6 +172,15 @@ export class Store{
       if(requireAdmin&&!m.admin)reply='یہ کمانڈ صرف گروپ ایڈمن استعمال کر سکتے ہیں۔';
       else if(a.type==='reply')reply=a.text;
       else if(a.type==='template')reply=render(zeroCounts(custom),custom);
+      else if(a.type==='weekly_set'){
+        // Set for this week only; the weekly reset starts a new period, so it is chosen again.
+        await c.query('UPDATE dastak_state SET weekly_zikr=$2,weekly_period=$3 WHERE group_id=$1',[m.group,a.label||null,a.label?s.period:null]);
+        const known=a.label?resolveName(a.label,custom):null;
+        reply=a.label?'✅ اس ہفتے کا ذکر: *'+a.label+'*'+(known?'':' _(فہرست میں نئی لائن بنے گی)_')+'\nاب «ذکر 3200» یا «zikr 3200» جیسی رپورٹ اسی ذکر میں شامل ہوگی۔':'اس ہفتے کا ذکر ہٹا دیا گیا۔';
+      }
+      else if(a.type==='weekly_show'){
+        reply=s.weekly_zikr&&s.weekly_period===s.period?'📿 اس ہفتے کا ذکر: *'+s.weekly_zikr+'*\n«ذکر 3200» اسی میں شامل ہوتا ہے۔':'اس ہفتے کا ذکر ابھی مقرر نہیں ہوا۔ ایڈمن لکھیں: /zikr یا سلام'; 
+      }
       else if(a.type==='seed'){
         if(s.seeded)reply='ریکارڈ پہلے سے شروع ہے۔ تبدیلی کے لیے /set استعمال کریں۔';
         else {render(a.counts);reply=await updateCounts(a.counts,true);await c.query('UPDATE dastak_state SET started_at=$2 WHERE group_id=$1',[m.group,boundary]);}
