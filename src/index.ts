@@ -177,7 +177,7 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
       try{
         // A corrected list keeps the lines that are clear; unclear lines add nothing.
         if(isMemberList(parsed.text)){
-          const list=await readList(parsed.text,line=>ai.extract(line,parsed.explicit,custom));
+          const list=await readList(parsed.text,line=>ai.extract(line,parsed.explicit,custom),custom);
           if(!hasItems(list))return {type:'edit',target:edit.targetId,version:edit.version,updates:[],invalid:true};
           return {type:'edit',target:edit.targetId,version:edit.version,updates:list.updates,newItems:list.newItems};
         }
@@ -227,7 +227,7 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
     if(answer)return {type:'list_answer',answer};
     if(isMemberList(cmd.text)){
       try{
-        const list=await readList(cmd.text,line=>ai.extract(line,cmd.explicit,custom));
+        const list=await readList(cmd.text,line=>ai.extract(line,cmd.explicit,custom),custom);
         safeLog('List read: matched='+list.updates.length+'; new='+list.newItems.length+'; skipped='+list.skipped.length+'.');
         if(!hasItems(list))return list.skipped.length?{type:'reply',text:clarifyText.default}:null;
         return {type:'list_pending',list};

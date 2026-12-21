@@ -231,10 +231,16 @@ export class Store{
           await c.query("UPDATE dastak_events SET kind='ignore',revoked=true,contribution='{}'::jsonb WHERE group_id=$1 AND message_id=$2",[m.group,m.id]);return;
         }
         if(!hasItems(a.list)||!knownUpdates(a.list,custom))throw Error('Invalid delta');
+        // A copy of the group's own totals would double them: refuse it outright.
+        if(a.list.updates.length>=5&&!a.list.newItems.length&&a.list.updates.every(u=>s.counts[u.id]===u.count)){
+          await c.query("UPDATE dastak_events SET kind='reply' WHERE group_id=$1 AND message_id=$2",[m.group,m.id]);
+          reply='یہ گروپ کی موجودہ کل تعداد کی کاپی لگتی ہے، اس لیے اس سے کچھ شامل نہیں کیا گیا (ورنہ گنتی دوگنی ہو جاتی)۔ براہ کرم صرف اپنی پڑھی ہوئی تعداد لکھیں۔';
+        }else{
         // Only the member's newest list waits for an answer.
         await c.query("UPDATE dastak_events SET pending_list=NULL,pending_until=NULL WHERE group_id=$1 AND period=$2 AND message_id<>$3 AND (actor=ANY($4::text[]) OR actor_aliases ?| $4::text[]) AND pending_list IS NOT NULL",[m.group,s.period,m.id,actors]);
         await c.query("UPDATE dastak_events SET kind='reply',pending_list=$3,pending_until=$4 WHERE group_id=$1 AND message_id=$2",[m.group,m.id,JSON.stringify(a.list),new Date(Math.max(Date.now(),boundary.getTime())+LIST_CONFIRM_MINUTES*60_000)]);
-        reply=listQuestion(a.list,custom);
+        reply=listQuestion(a.list,custom,a.list.full);
+        }
       }
       else if(a.type==='list_answer'){
         // «ہاں» / «نہیں» answers only the same member's own unanswered list.

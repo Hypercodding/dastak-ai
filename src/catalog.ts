@@ -188,6 +188,9 @@ export function applyDeltas(counts:Counts, updates:Delta[],custom:CustomZikr[]=[
   }
   return next;
 }
+// A pasted WhatsApp chat export ("[9:15 AM, 21/12/2026] Name: ...") is history.
+const exportHeaderRe=/^\s*(?:\[\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?,\s*\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}\]|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?\s*[-–])\s*[^:\n]{1,100}:/iu;
+export function isChatExport(s:string):boolean{return s.split(/\r?\n/).some(l=>exportHeaderRe.test(digits(l)));}
 export function isSnapshot(s:string):boolean {
   const lines=s.split(/\r?\n/);
   // Pasted WhatsApp exports are history, not new contributions. Live messages

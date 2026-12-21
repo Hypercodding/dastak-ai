@@ -97,3 +97,38 @@ test('PostgreSQL v1.1.19: a reply quotes the member\'s own message, and the quot
     assert.equal(row.quote_participant,null);assert.equal(row.quote_text,null);
   }finally{await store.pool.end();}
 });
+
+test('v1.1.20 list: a member\'s filled-in full template is read line by line and asked about, blanks skipped quietly',async()=>{
+  const {render,zeroCounts}=await import('../src/catalog.ts');
+  const z:Record<string,number|null>={...zeroCounts()};for(const k of Object.keys(z))z[k]=null;
+  Object.assign(z,{bismillah:100,asma:2,durood_pak:47137,durood_tanjina:2,durood_taj:4,surah_001:105,surah_002:3,surah_003:1});
+  const text=render(z,[]);
+  assert.equal(isMemberList(text),true);
+  const list=await read(text);
+  assert.deepEqual(list.skipped,[]);
+  assert.equal(list.full,true);
+  const got=Object.fromEntries(list.updates.map(u=>[u.id,u.count]));
+  assert.deepEqual(got,{bismillah:100,asma:2,durood_pak:47137,durood_tanjina:2,durood_taj:4,surah_001:105,surah_002:3,surah_003:1});
+  const q=listQuestion(list,[],true);
+  assert.match(q,/47,137/u);assert.match(q,/پوری فہرست/u);
+  // A pasted chat export is still history, not a list.
+  assert.equal(isMemberList('[9:15 AM, 21/12/2026] Ali: درود پاک 100\nکلمہ 5\nیس 1'),false);
+});
+test('PostgreSQL v1.1.20 list: an exact copy of the group totals is refused, a personal full list is asked about',{skip:!url},async()=>{
+  const {render,sampleCounts}=await import('../src/catalog.ts');
+  const store=new Store(url!),group='full-list-'+randomBytes(8).toString('hex');
+  try{
+    await store.init();
+    const send=(id:string,actor:string,action:Action)=>store.record({group,id,actor,admin:actor==='admin',action});
+    const body=async(id:string)=>(await store.pool.query('SELECT body FROM dastak_outbox WHERE group_id=$1 AND message_id=$2',[group,id])).rows[0]?.body as string|undefined;
+    await send('seed','admin',{type:'seed',counts:sampleCounts()});
+    const copy=await read(render((await store.current(group)).counts,[]));
+    await send('copy','alice',{type:'list_pending',list:copy});
+    assert.match((await body('copy'))!,/کاپی/u);
+    await send('yes','alice',{type:'list_answer',answer:'yes'});
+    assert.equal((await store.current(group)).counts.durood_pak,458671,'nothing added from the copy');
+    await send('mine','alice',{type:'list_pending',list:{updates:[{id:'durood_pak',count:47137},{id:'surah_001',count:105}],newItems:[],skipped:[],full:true}});
+    await send('yes2','alice',{type:'list_answer',answer:'yes'});
+    assert.equal((await store.current(group)).counts.durood_pak,458671+47137);
+  }finally{await store.pool.end();}
+});
