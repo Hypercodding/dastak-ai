@@ -341,7 +341,15 @@ safeLog('Database schema ready.');
 // Single worker lock protects WhatsApp session, queue ordering and weekly reset transactions.
 const guard=await store.pool.connect();
 guard.on('error',()=>{safeLog('Database worker lock lost; restarting.');process.exit(1);});
-const locked=(await guard.query('SELECT pg_try_advisory_lock(1729310101) AS locked')).rows[0].locked;
+// During a deploy the old worker keeps the lock until Railway stops it, so a new
+// worker waits (up to 3 minutes) instead of exiting and using up its restarts.
+let locked=false;
+for(let waited=0;;waited+=5){
+  locked=(await guard.query('SELECT pg_try_advisory_lock(1729310101) AS locked')).rows[0].locked;
+  if(locked||waited>=180)break;
+  if(waited===0)safeLog('Previous worker still running; waiting for it to stop.');
+  await new Promise(r=>setTimeout(r,5000));
+}
 if(!locked){safeLog('Another worker owns this database; do not run multiple replicas.');process.exit(1);}
 safeLog('Worker lock acquired.');
 // Explicit, idempotent operator-authorized relink for a test session that
