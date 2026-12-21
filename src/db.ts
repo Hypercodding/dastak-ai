@@ -100,12 +100,22 @@ const groupedIds=new Set(entries.filter(e=>e.grouped).map(e=>e.id));
 function shownCount(id:string,n:number|null|undefined){return n===null||n===undefined?'':groupedIds.has(id)?n.toLocaleString('en-IN'):String(n);}
 function itemLabel(id:string,custom:CustomZikr[]){return byId.get(id)?.prefix.replace(/[=۔]+\s*$/u,'').trim()||custom.find(z=>z.id===id)?.label||id;}
 // One short line per changed item instead of the whole 143-line list.
+const openers=['ماشاءاللہ! جزاک اللہ خیراً 🌸','سبحان اللہ! جزاک اللہ خیراً 🌸','ماشاءاللہ، بہت خوب! جزاک اللہ خیراً 🌸'];
+const duas=['اللہ تعالیٰ قبول فرمائے 🤲','اللہ پاک آپ کو بہترین اجر عطا فرمائے 🤲','اللہ تعالیٰ قبول و منظور فرمائے 🤲'];
 export function receiptText(title:string,before:Counts,after:Counts,custom:CustomZikr[]):string{
   const ids=Object.keys(after).filter(id=>after[id]!==before[id]);
-  const lines=ids.map(id=>{
-    const delta=(after[id]??0)-(before[id]??0);
-    return itemLabel(id,custom)+' '+(delta>=0?'+':'−')+Math.abs(delta).toLocaleString('en-IN')+' (کل: '+shownCount(id,after[id])+')';
-  });
+  const delta=(id:string)=>(after[id]??0)-(before[id]??0);
+  const n=(v:number)=>Math.abs(v).toLocaleString('en-IN');
+  // A member's own reading gets a warm, personal reply; admin corrections stay plain.
+  if(title.startsWith('✅')&&ids.length&&ids.every(id=>delta(id)>0)){
+    const seed=ids.reduce((a,id)=>a+delta(id),0);
+    const lines=ids.map(id=>ids.length===1
+      ?'📿 *'+itemLabel(id,custom)+' '+n(delta(id))+'* گروپ کی گنتی میں شامل ہو گئے۔\nگروپ کا مجموعہ اب: *'+shownCount(id,after[id])+'*'
+      :'• '+itemLabel(id,custom)+' *'+n(delta(id))+'* (مجموعہ: '+shownCount(id,after[id])+')');
+    const shown=lines.length>8?[...lines.slice(0,6),'• … اور '+(lines.length-6)+' مزید']:lines;
+    return openers[seed%openers.length]+'\n'+(ids.length>1?'آپ کی پڑھائی گروپ کی گنتی میں شامل ہو گئی:\n':'')+shown.join('\n')+'\n\n'+duas[seed%duas.length];
+  }
+  const lines=ids.map(id=>itemLabel(id,custom)+' '+(delta(id)>=0?'+':'−')+n(delta(id))+' (کل: '+shownCount(id,after[id])+')');
   const shown=lines.length>8?[...lines.slice(0,6),'… اور '+(lines.length-6)+' مزید']:lines;
   return title+'\n'+(shown.length?shown.join('\n'):'کوئی تعداد تبدیل نہیں ہوئی۔')+'\nمکمل فہرست: /total';
 }
