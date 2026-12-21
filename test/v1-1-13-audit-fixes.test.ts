@@ -181,10 +181,10 @@ test('Commands and receipts',()=>{
   assert.equal(command('/ total').type,'total');
   const before=zeroCounts(),after={...before,durood_pak:500,surah_067:1};
   const text=receiptText('✅ اندراج ہو گیا',before,after,[]);
-  assert.match(text,/جزاک اللہ/u);assert.match(text,/درود پاک \*500\* \(مجموعہ: 500\)/u);assert.match(text,/🤲/u);
+  assert.match(text,/جزاک اللہ/u);assert.match(text,/درود پاک \*\+500\* \(مجموعہ: 500\)/u);
   assert.ok(text.split('\n').length<8,'a receipt is a few lines, not the full list');
   const one=receiptText('✅ اندراج ہو گیا',{...before,durood_pak:8000},{...before,durood_pak:8200},[]);
-  assert.match(one,/200\* گروپ کی گنتی میں شامل/u);assert.match(one,/8,200/u);
+  assert.equal(one,'جزاک اللہ خیراً 🌸\nدرود پاک *+200*\nمجموعہ: *8,200*');
   assert.match(receiptText('🛠️ ایڈمن نے تعداد درست کی',before,after,[]),/\+500 \(کل: 500\)/u,'admin corrections stay plain');
   const many={...before};for(const e of entries.filter(e=>e.id.startsWith('surah_')))many[e.id]=1;
   assert.ok(receiptText('x',before,many,[]).split('\n').length<=9,'a 114-Surah report is summarized');
@@ -209,7 +209,7 @@ test('PostgreSQL v1.1.13: voice answer after chat, supersede, reset with late re
     await send('r1','alice',{type:'reply',text:'اندراج نہیں ہوا'});
     await send('n1','alice',{type:'voice_confirm',count:100});
     assert.equal(await count('ayat_karima'),100);
-    assert.match((await body('n1'))!,/آیت کریمہ 100\* گروپ کی گنتی میں شامل/u,'receipt reply');
+    assert.match((await body('n1'))!,/آیت کریمہ \*\+100\*/u,'receipt reply');
     // Superseded by the member's own later text report.
     await send('v2','alice',{type:'voice_pending',candidate:{id:'talbiyah'}});
     await send('t2','alice',{type:'add',updates:[{id:'durood_pak',count:5}]});
