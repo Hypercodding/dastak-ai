@@ -160,6 +160,8 @@ function itemLines(counts:Contribution,catalog:{id:string;label:string}[],signed
   }
   return out;
 }
+// The same item lines as the report, for one member's own list.
+export function contributionLines(counts:Contribution,custom:CustomZikr[]):string[]{return itemLines(counts,labels(custom));}
 export function renderMemberReport(report:MemberReport,custom:CustomZikr[],period:number,start:Date,end:Date,archived=false):string[]{
   const catalog=labels(custom),active=report.members.filter(m=>m.reports>0),inactive=report.members.filter(m=>!m.reports);
   const totalReports=active.reduce((n,m)=>n+m.reports,0);

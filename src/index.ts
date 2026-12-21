@@ -11,6 +11,7 @@ import {pairingPage} from './pairing-page.ts';
 import {makeInboxInput,makeRevokeInboxInput,makeEditInboxInput,processInboxRow,type EditMetadata} from './inbox.ts';
 import {cancelItem} from './edits.ts';
 import {decideVoice,countOnly} from './voice.ts';
+import {isMemberList,readList,hasItems,listAnswer} from './list-confirm.ts';
 import {acceptReceipt,weekBoundary} from './receipt-policy.ts';
 import {encryptMemberName,decryptReport,type MemberIdentity} from './member-reports.ts';
 import {memberJids,isGroupAdmin,rosterMember,privateAdminDestination} from './member-delivery.ts';
@@ -173,6 +174,12 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
       const cancelId=cancelItem(parsed.text,custom);
       if(cancelId)return {type:'edit',target:edit.targetId,version:edit.version,updates:[],cancelId};
       try{
+        // A corrected list keeps the lines that are clear; unclear lines add nothing.
+        if(isMemberList(parsed.text)){
+          const list=await readList(parsed.text,line=>ai.extract(line,parsed.explicit,custom));
+          if(!hasItems(list))return {type:'edit',target:edit.targetId,version:edit.version,updates:[],invalid:true};
+          return {type:'edit',target:edit.targetId,version:edit.version,updates:list.updates,newItems:list.newItems};
+        }
         const extraction=await ai.extract(parsed.text,parsed.explicit,custom);
         if(extraction.intent!=='add')return {type:'edit',target:edit.targetId,version:edit.version,updates:[],invalid:true};
         return {type:'edit',target:edit.targetId,version:edit.version,updates:extraction.updates,newItems:extraction.newItems};
@@ -214,6 +221,17 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
     if(cmd.type!=='extract')return cmd;
     // Require a seed first. Avoid processing unrelated chat with OpenAI before initialization.
     if(!current?.seeded)return null;
+    // «ہاں» / «نہیں» answers the member's own waiting list (if any).
+    const answer=cmd.explicit?null:listAnswer(cmd.text);
+    if(answer)return {type:'list_answer',answer};
+    if(isMemberList(cmd.text)){
+      try{
+        const list=await readList(cmd.text,line=>ai.extract(line,cmd.explicit,custom));
+        safeLog('List read: matched='+list.updates.length+'; new='+list.newItems.length+'; skipped='+list.skipped.length+'.');
+        if(!hasItems(list))return list.skipped.length?{type:'reply',text:clarifyText.default}:null;
+        return {type:'list_pending',list};
+      }catch(e){safeLog('List reading failed'+safeError(e)+'.');return {type:'reply',text:'اس پیغام کا اندراج نہیں ہوا۔ براہ کرم دوبارہ بھیجیں۔'};}
+    }
     const count=countOnly(cmd.text);
     if(!cmd.explicit&&count!==null)return {type:'voice_confirm',count,quotedId:ext?.contextInfo?.stanzaId||undefined};
     try{
@@ -228,7 +246,7 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
   if(!result){if(current?.seeded)await store.rememberIgnored(group,id,actor,actorAliases);return;}
   action=result;
   // Each committed event and its full response are persisted in a single transaction.
-  const actorLabel=['add','edit','voice_pending','voice_confirm'].includes(action.type)?encryptMemberName(m.pushName,group,actor,secret):undefined;
+  const actorLabel=['add','edit','voice_pending','voice_confirm','list_pending','list_answer'].includes(action.type)?encryptMemberName(m.pushName,group,actor,secret):undefined;
   const memberReport=action.type==='members'&&admin&&roster?{roster,key:secret}:undefined;
   try{await store.record({id,group,actor,admin,action,actorAliases,actorLabel,memberReport,boundaryAt:weekBoundary(timestamp,receivedAt)});}
   catch(e){
