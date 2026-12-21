@@ -11,6 +11,7 @@ import {pairingPage} from './pairing-page.ts';
 import {makeInboxInput,makeRevokeInboxInput,makeEditInboxInput,processInboxRow,type EditMetadata} from './inbox.ts';
 import {cancelItem} from './edits.ts';
 import {decideVoice,countOnly} from './voice.ts';
+import {isMemberList,readList,hasItems,listAnswer} from './list-confirm.ts';
 import {acceptReceipt,weekBoundary} from './receipt-policy.ts';
 import {encryptMemberName,decryptReport,type MemberIdentity} from './member-reports.ts';
 import {memberJids,isGroupAdmin,rosterMember,privateAdminDestination} from './member-delivery.ts';
@@ -103,7 +104,8 @@ async function flush(){
           else{safeLog('Private report delivery pending.');break;}
         }
       }else{
-        await socket.sendMessage(cfg.group,{text:item.body});
+        const quoted=item.quote_id&&item.quote_participant?{key:{remoteJid:cfg.group,id:item.quote_id,participant:item.quote_participant,fromMe:false},message:{conversation:item.quote_text||''}}:undefined;
+        await socket.sendMessage(cfg.group,{text:item.body},quoted?{quoted}:undefined);
         await store.delivered(item.seq);
       }
     }
@@ -173,6 +175,12 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
       const cancelId=cancelItem(parsed.text,custom);
       if(cancelId)return {type:'edit',target:edit.targetId,version:edit.version,updates:[],cancelId};
       try{
+        // A corrected list keeps the lines that are clear; unclear lines add nothing.
+        if(isMemberList(parsed.text)){
+          const list=await readList(parsed.text,line=>ai.extract(line,parsed.explicit,custom));
+          if(!hasItems(list))return {type:'edit',target:edit.targetId,version:edit.version,updates:[],invalid:true};
+          return {type:'edit',target:edit.targetId,version:edit.version,updates:list.updates,newItems:list.newItems};
+        }
         const extraction=await ai.extract(parsed.text,parsed.explicit,custom);
         if(extraction.intent!=='add')return {type:'edit',target:edit.targetId,version:edit.version,updates:[],invalid:true};
         return {type:'edit',target:edit.targetId,version:edit.version,updates:extraction.updates,newItems:extraction.newItems};
@@ -214,6 +222,17 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
     if(cmd.type!=='extract')return cmd;
     // Require a seed first. Avoid processing unrelated chat with OpenAI before initialization.
     if(!current?.seeded)return null;
+    // «ہاں» / «نہیں» answers the member's own waiting list (if any).
+    const answer=cmd.explicit?null:listAnswer(cmd.text);
+    if(answer)return {type:'list_answer',answer};
+    if(isMemberList(cmd.text)){
+      try{
+        const list=await readList(cmd.text,line=>ai.extract(line,cmd.explicit,custom));
+        safeLog('List read: matched='+list.updates.length+'; new='+list.newItems.length+'; skipped='+list.skipped.length+'.');
+        if(!hasItems(list))return list.skipped.length?{type:'reply',text:clarifyText.default}:null;
+        return {type:'list_pending',list};
+      }catch(e){safeLog('List reading failed'+safeError(e)+'.');return {type:'reply',text:'اس پیغام کا اندراج نہیں ہوا۔ براہ کرم دوبارہ بھیجیں۔'};}
+    }
     const count=countOnly(cmd.text);
     if(!cmd.explicit&&count!==null)return {type:'voice_confirm',count,quotedId:ext?.contextInfo?.stanzaId||undefined};
     try{
@@ -228,14 +247,16 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
   if(!result){if(current?.seeded)await store.rememberIgnored(group,id,actor,actorAliases);return;}
   action=result;
   // Each committed event and its full response are persisted in a single transaction.
-  const actorLabel=['add','edit','voice_pending','voice_confirm'].includes(action.type)?encryptMemberName(m.pushName,group,actor,secret):undefined;
+  const actorLabel=['add','edit','voice_pending','voice_confirm','list_pending','list_answer'].includes(action.type)?encryptMemberName(m.pushName,group,actor,secret):undefined;
   const memberReport=action.type==='members'&&admin&&roster?{roster,key:secret}:undefined;
-  try{await store.record({id,group,actor,admin,action,actorAliases,actorLabel,memberReport,boundaryAt:weekBoundary(timestamp,receivedAt)});}
+  // Replies quote the member's report (for an edit, the original report).
+  const quote={id:edit?.targetId??id,participant:m.key.participant,text:text||(voice?'🎤 وائس نوٹ':'')};
+  try{await store.record({id,group,actor,admin,action,actorAliases,actorLabel,memberReport,quote,boundaryAt:weekBoundary(timestamp,receivedAt)});}
   catch(e){
     // No count has been committed if validation failed. Database errors are not misreported as success.
     if(e instanceof Error&&(['Count limit exceeded','Invalid delta','Invalid new zikr','Conflicting zikr alias','Ambiguous historical zikr records','Unknown zikr cannot be a Surah','Unknown Surah','Too many new zikr items','Custom zikr limit reached','Edit conflicts with current totals'].includes(e.message))){
       action={type:'reply',text:'تعداد درست نہیں، اندراج نہیں ہوا۔'};
-      await store.record({id,group,actor,admin,action,actorAliases,boundaryAt:weekBoundary(timestamp,receivedAt)});
+      await store.record({id,group,actor,admin,action,actorAliases,quote,boundaryAt:weekBoundary(timestamp,receivedAt)});
     }else throw e;
   }
   safeLog('Event committed: '+action.type+'.');

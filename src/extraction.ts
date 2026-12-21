@@ -1,4 +1,5 @@
 import {colloquialClean,colloquialVerdict} from './colloquial.ts';
+import {genericOnly} from './list-confirm.ts';
 import {entries, byId, resolveName, digits, parseIntegerCount, isSnapshot, MAX_COUNT, knownId, normalize, validNewZikr, PROTECTED_ZIKR, protectedExtraName, protectedTargetSupported, mentionsCatalog, PRAISE_IDS, type CustomZikr, type NewZikr, type Delta} from './catalog.ts';
 // "یا سلام" is also an everyday exclamation ("wow!"): alone, it is chat, not a report of one recitation.
 const exclamation=(t:string)=>protectedExtraName(t)?.label==='یا سلام';
@@ -423,6 +424,8 @@ export class OpenAIExtractor {
       if(!text.trim())return ignored;
     }
     if(text.length>12000)return clarify;
+    // "ذکر 10000": the zikr is not named, so the count is not guessed.
+    if(genericOnly(text.trim()))return clarify;
     if(/[?؟]\s*$/u.test(text.trim()))return explicit?clarify:ignored;
     if(/\d\s*(?:یا|or)\s*\d/iu.test(normalizeSpokenNumbers(text)))return clarify;
     const local=structured(text,explicit,custom);
