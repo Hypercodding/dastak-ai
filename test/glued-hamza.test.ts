@@ -34,3 +34,10 @@ test('PostgreSQL v1.1.24: in quiet mode a list with an unreadable line says whic
     assert.equal((await store.current(group)).counts.durood_pak,10);
   }finally{await store.pool.end();}
 });
+test('v1.1.25: a member\'s own list numbers (1. 2.) are not counts or Surah numbers',async()=>{
+  assert.deepEqual((await ai.extract('1. سورة الزخرف=1\n2. سورة الدخان=1',false,[])).updates,[{id:'surah_043',count:1},{id:'surah_044',count:1}]);
+  assert.deepEqual(await add('43. سورة الزخرف=1'),[{id:'surah_043',count:1}]);
+  assert.deepEqual(await add('1) درود پاک 100'),[{id:'durood_pak',count:100}]);
+  const l=await readList('1. سورة الزخرف=1\n2. سورة الدخان=1\n3. سورة الجاثیہ=1',x=>ai.extract(x,false,[]),[]);
+  assert.deepEqual(l.updates.map(u=>u.id),['surah_043','surah_044','surah_045']);assert.equal(l.skipped.length,0);
+});

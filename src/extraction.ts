@@ -1,6 +1,6 @@
 import {colloquialClean,colloquialVerdict} from './colloquial.ts';
 import {genericOnly} from './list-confirm.ts';
-import {entries, byId, resolveName, splitGluedCount, digits, parseIntegerCount, isSnapshot, MAX_COUNT, knownId, normalize, validNewZikr, PROTECTED_ZIKR, protectedExtraName, protectedTargetSupported, mentionsCatalog, PRAISE_IDS, type CustomZikr, type NewZikr, type Delta} from './catalog.ts';
+import {entries, byId, resolveName, splitGluedCount, stripListNumbers, digits, parseIntegerCount, isSnapshot, MAX_COUNT, knownId, normalize, validNewZikr, PROTECTED_ZIKR, protectedExtraName, protectedTargetSupported, mentionsCatalog, PRAISE_IDS, type CustomZikr, type NewZikr, type Delta} from './catalog.ts';
 // "یا سلام" is also an everyday exclamation ("wow!"): alone, it is chat, not a report of one recitation.
 const exclamation=(t:string)=>protectedExtraName(t)?.label==='یا سلام';
 import {spawn} from 'node:child_process';
@@ -414,7 +414,7 @@ export class OpenAIExtractor {
     throw Error('OpenAI request failed');
   }
   async extract(text:string,explicit=false,custom:CustomZikr[]=[]):Promise<Extraction>{
-    text=splitGluedCount(text);
+    text=stripListNumbers(splitGluedCount(text));
     if(!text.trim())return ignored;
     if(isSnapshot(text))return explicit?{intent:'clarify',updates:[],reason:'snapshot'}:{intent:'ignore',updates:[],reason:'snapshot'};
     {

@@ -95,6 +95,10 @@ export function parseIntegerCount(raw:string):number{
 export function splitGluedCount(s:string):string{
   return s.replace(/(\p{L})(?=[0-9۰-۹٠-٩])/gu,'$1 ').replace(/([0-9۰-۹٠-٩])(?=[\u0600-\u06ff])(?=\p{L})/gu,'$1 ');
 }
+// "1. سورۃ الزخرف=1": a list number at the start of a line is not a count or a Surah number.
+export function stripListNumbers(s:string):string{
+  return s.split(/\r?\n/u).map(l=>l.replace(/^(\s*)[0-9۰-۹٠-٩]{1,3}\s*[.)]\s*(?=\S*\p{L})/u,'$1')).join('\n');
+}
 export function normalize(s:string):string {
   return digits(s.normalize('NFKC')).toLowerCase()
     .replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u202a-\u202e]/gu,'')

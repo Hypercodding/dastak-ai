@@ -30,9 +30,11 @@ export function templateLine(line:string,custom:CustomZikr[]=[]):{id:string;coun
   if(!m)return null;
   const key=normalize(m[2]);
   let id=entries.find(e=>templateLabel(e.prefix)===key)?.id||custom.find(c=>normalize(c.label)===key)?.id||resolveName(m[2],custom)||undefined;
-  if(m[1]&&/سور[ہۃةت]/u.test(m[2])){
+  // A named Surah wins over the line number: members number their own lists
+  // (1. سورۃ الزخرف, 2. سورۃ الدخان). The number is used only when the name is unclear.
+  if(!id&&m[1]&&/سور[ہۃةت]/u.test(m[2])){
     const n=Number(m[1]);
-    if(n>=1&&n<=114){const byNumber='surah_'+String(n).padStart(3,'0');if(id&&id!==byNumber)return 'unclear';id=byNumber;}
+    if(n>=1&&n<=114)id='surah_'+String(n).padStart(3,'0');
   }
   if(!id)return null;
   if(!m[3])return 'blank';
