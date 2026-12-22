@@ -1,3 +1,4 @@
+import type {VoiceCandidate} from './voice.ts';
 // A member's complete list ("ذاکرہ خاتون / ذکر 10000 / سورہ اخلاص 23500") is
 // never added straight away. The bot shows what it understood, line by line,
 // and adds it only after the same member answers «ہاں». Lines it could not
@@ -30,9 +31,11 @@ export function templateLine(line:string,custom:CustomZikr[]=[]):{id:string;coun
   if(!m)return null;
   const key=normalize(m[2]);
   let id=entries.find(e=>templateLabel(e.prefix)===key)?.id||custom.find(c=>normalize(c.label)===key)?.id||resolveName(m[2],custom)||undefined;
-  if(m[1]&&/سور[ہۃةت]/u.test(m[2])){
+  // A named Surah wins over the line number: members number their own lists
+  // (1. سورۃ الزخرف, 2. سورۃ الدخان). The number is used only when the name is unclear.
+  if(!id&&m[1]&&/سور[ہۃةت]/u.test(m[2])){
     const n=Number(m[1]);
-    if(n>=1&&n<=114){const byNumber='surah_'+String(n).padStart(3,'0');if(id&&id!==byNumber)return 'unclear';id=byNumber;}
+    if(n>=1&&n<=114)id='surah_'+String(n).padStart(3,'0');
   }
   if(!id)return null;
   if(!m[3])return 'blank';
@@ -48,13 +51,31 @@ export function genericOnly(line:string):boolean{
   // "سورہ 2 3 بار" names Surah 2: only a single count with a generic word is unclear.
   return !!name&&generic.test(name)&&(digits(line).match(/[0-9][0-9,،٬]*/gu)||[]).length===1;
 }
+// "درود پاک" or "ذکر" with no count: which item is meant, so the next bare number can complete it.
+const genericWord=/^(?:ذکر|اذکار|زکر|zikr|zikar|azkar|تسبیح|tasbeeh|tasbih|وظیفہ|wazifa|ورد|wird)$/iu;
+export function nameOnly(text:string,custom:CustomZikr[],weekly:string|null|undefined):VoiceCandidate|null{
+  if(/[0-9۰-۹٠-٩]/u.test(text)||/\n/u.test(text.trim()))return null;
+  const clean=text.replace(/[\p{P}\p{S}]+/gu,' ').replace(/\s+/gu,' ').trim();
+  if(!clean||clean.length>40)return null;
+  if(genericWord.test(clean)){
+    if(!weekly)return null;
+    const id=resolveName(weekly,custom);
+    return id?{id}:{newItem:{label:weekly,sourceName:weekly}};
+  }
+  const id=resolveName(clean,custom);
+  // A Surah named alone already counts as one reading; Quran and para stay as they are.
+  return id&&!id.startsWith('surah_')&&id!=='quran'&&id!=='para'?{id}:null;
+}
 // The group's zikr of the week: "ذکر 3200" / "Zikar\n3200" means that zikr.
 const countOf=(line:string)=>(digits(line).match(/[0-9][0-9,،٬]*/u)||[''])[0];
-export function weeklyGeneric(text:string){return genericOnly(text.replace(/\s+/gu,' ').trim());}
+// "سورہ 36" names a Surah, never the week's zikr.
+const surahWord=/(?:^|\s)(?:سورہ|سورۃ|سورة|سورت|سورتیں|surah|surat|sura)(?:\s|$)/iu;
+const weeklyLine=(line:string)=>genericOnly(line)&&!surahWord.test(digits(line).replace(/[0-9,،٬=:\-.]+/gu,' '));
+export function weeklyGeneric(text:string){return weeklyLine(text.replace(/\s+/gu,' ').trim());}
 export function applyWeekly(text:string,label:string|null|undefined):string{
   if(!label)return text;
   if(weeklyGeneric(text))return label+' '+countOf(text);
-  return text.split(/\r?\n/u).map(l=>genericOnly(l.trim())?label+' '+countOf(l):l).join('\n');
+  return text.split(/\r?\n/u).map(l=>weeklyLine(l.trim())?label+' '+countOf(l):l).join('\n');
 }
 export function weeklyLabelError(label:string):string|null{
   if(!label)return 'ذکر کا نام لکھیں۔';

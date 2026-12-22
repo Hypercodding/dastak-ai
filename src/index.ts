@@ -1,3 +1,4 @@
+import type {Delta,NewZikr} from './catalog.ts';
 import makeWASocket,{fetchLatestWaWebVersion,DEFAULT_CONNECTION_CONFIG,DisconnectReason,normalizeMessageContent,downloadMediaMessage,jidNormalizedUser,type WAMessage,type GroupMetadata,type WASocket} from '@whiskeysockets/baileys';
 import pino from 'pino';
 import qr from 'qrcode-terminal';
@@ -11,7 +12,7 @@ import {pairingPage} from './pairing-page.ts';
 import {makeInboxInput,makeRevokeInboxInput,makeEditInboxInput,processInboxRow,type EditMetadata} from './inbox.ts';
 import {cancelItem} from './edits.ts';
 import {decideVoice,countOnly} from './voice.ts';
-import {isMemberList,readList,hasItems,listAnswer,applyWeekly,weeklyGeneric} from './list-confirm.ts';
+import {isMemberList,readList,hasItems,listAnswer,applyWeekly,weeklyGeneric,nameOnly} from './list-confirm.ts';
 import {acceptReceipt,weekBoundary} from './receipt-policy.ts';
 import {encryptMemberName,decryptReport,type MemberIdentity} from './member-reports.ts';
 import {memberJids,isGroupAdmin,rosterMember,privateAdminDestination} from './member-delivery.ts';
@@ -229,6 +230,8 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
     const weekly=current.weekly_period===current.period?current.weekly_zikr:null;
     if(!weekly&&weeklyGeneric(cmd.text))return {type:'reply',text:'کون سا ذکر؟ اس ہفتے کا ذکر ابھی مقرر نہیں ہوا۔ ذکر کا نام لکھ کر بھیجیں (مثلاً: یا سلام 3200)، یا ایڈمن /zikr یا سلام لکھ کر مقرر کریں۔'};
     cmd.text=applyWeekly(cmd.text,weekly);
+    const named=cmd.explicit?null:nameOnly(cmd.text,custom,weekly);
+    if(named)return {type:'voice_pending',candidate:named,text:true};
     if(answer)return {type:'list_answer',answer};
     if(isMemberList(cmd.text)){
       try{
@@ -244,7 +247,12 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
       }catch(e){safeLog('List reading failed'+safeError(e)+'.');return {type:'reply',text:'اس پیغام کا اندراج نہیں ہوا۔ براہ کرم دوبارہ بھیجیں۔'};}
     }
     const count=countOnly(cmd.text);
-    if(!cmd.explicit&&count!==null)return {type:'voice_confirm',count,quotedId:ext?.contextInfo?.stanzaId||undefined};
+    if(!cmd.explicit&&count!==null){
+      // With a weekly zikr set, a bare "3200" is that zikr (unless it answers a waiting voice note).
+      let weeklyAdd:{updates:Delta[];newItems?:NewZikr[]}|undefined;
+      if(weekly){const x=await ai.extract(weekly+' '+count,false,custom);if(x.intent==='add')weeklyAdd={updates:x.updates,newItems:x.newItems};}
+      return {type:'voice_confirm',count,quotedId:ext?.contextInfo?.stanzaId||undefined,weekly:weeklyAdd};
+    }
     try{
       const extraction=await ai.extract(cmd.text,cmd.explicit,custom);
       safeLog('Extraction: '+extraction.intent+'; matched='+extraction.updates.length+'; new='+String(extraction.newItems?.length||0)+'.');
