@@ -126,7 +126,7 @@ export function receiptText(title:string,before:Counts,after:Counts,custom:Custo
 }
 export class Store{
   pool:pg.Pool;replyMode:ReplyMode;
-  constructor(url:string,options:{replyMode?:ReplyMode}={}){this.pool=new Pool({connectionString:url,max:8,connectionTimeoutMillis:12000});this.replyMode=options.replyMode??'full';}
+  constructor(url:string,options:{replyMode?:ReplyMode}={}){this.pool=new Pool({connectionString:url,max:8,connectionTimeoutMillis:12000,keepAlive:true,keepAliveInitialDelayMillis:10000});this.replyMode=options.replyMode??'full';}
   async init(){await this.pool.query(schema);}
   async tx<T>(fn:(c:PoolClient)=>Promise<T>):Promise<T>{
     const c=await this.pool.connect();try{await c.query('BEGIN');const result=await fn(c);await c.query('COMMIT');return result;}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
