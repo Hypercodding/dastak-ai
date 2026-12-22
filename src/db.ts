@@ -13,7 +13,7 @@ export type Action =
   | {type:'add'; updates:Delta[]; newItems?:NewZikr[]; note?:string}
   | {type:'edit';target:string;version:number;updates:Delta[];newItems?:NewZikr[];cancelId?:string;invalid?:boolean;numericCount?:number}
   | {type:'voice_pending';candidate:VoiceCandidate}
-  | {type:'voice_confirm';count:number;quotedId?:string}
+  | {type:'voice_confirm';count:number;quotedId?:string;weekly?:{updates:Delta[];newItems?:NewZikr[]}}
   | {type:'list_pending';list:PendingList}
   | {type:'weekly_set';label:string}
   | {type:'weekly_show'}
@@ -245,14 +245,25 @@ export class Store{
         // another voice note) supersedes it.
         const pending=(await c.query("SELECT * FROM dastak_events WHERE group_id=$1 AND period=$2 AND message_id<>$3 AND (actor=ANY($4::text[]) OR actor_aliases ?| $4::text[]) AND pending_voice IS NOT NULL AND NOT revoked AND NOT undone ORDER BY created_at DESC LIMIT 1",[m.group,s.period,m.id,actors])).rows[0];
         const superseded=pending?(await c.query("SELECT 1 FROM dastak_events WHERE group_id=$1 AND period=$2 AND message_id<>$3 AND (actor=ANY($4::text[]) OR actor_aliases ?| $4::text[]) AND kind='add' AND created_at>$5 LIMIT 1",[m.group,s.period,m.id,actors,pending.created_at])).rowCount:0;
-        if(!pending||superseded||await isRevokedBeforeReceipt(m.id)){
+        const revokedEarly=await isRevokedBeforeReceipt(m.id);
+        if((!pending||superseded)&&!revokedEarly&&a.weekly){
+          // No voice note is waiting for a count: a bare number is this week's zikr.
+          const merged=mergeNewZikr(custom,a.weekly.newItems||[]);custom=merged.custom;
+          const updates=[...a.weekly.updates,...merged.updates];
+          const base={...s.counts};for(const item of custom)if(base[item.id]===undefined)base[item.id]=0;
+          const next=applyDeltas(base,updates,custom);
+          await c.query("UPDATE dastak_events SET kind='add',contribution=$3 WHERE group_id=$1 AND message_id=$2",[m.group,m.id,JSON.stringify(deltasToContribution(updates))]);
+          changes={};for(const id of Object.keys(next))if(next[id]!==s.counts[id])changes[id]={before:s.counts[id]??(id.startsWith('custom_')?0:null),after:next[id]};
+          reply=await commit(next,'✅ اندراج ہو گیا');
+        }
+        else if(!pending||superseded||revokedEarly){
           // An isolated number must not be interpreted as a new recitation.
           // Keep it as plain chat so the member can still edit it into a
           // full report ("1000" → "استغفار 1000").
           await c.query("UPDATE dastak_events SET kind='ignore' WHERE group_id=$1 AND message_id=$2 AND kind='voice_confirm'",[m.group,m.id]);
           return;
         }
-        if(!pending.pending_until||pending.pending_until.getTime()<boundary.getTime()){
+        else if(!pending.pending_until||pending.pending_until.getTime()<boundary.getTime()){
           await c.query('UPDATE dastak_events SET pending_voice=NULL,pending_until=NULL WHERE group_id=$1 AND message_id=$2',[m.group,pending.message_id]);
           // Explain only a recent expiry; a number days later is just chat.
           if(pending.pending_until&&pending.pending_until.getTime()>boundary.getTime()-30*60_000)reply='وائس نوٹ کی تصدیق کا وقت (5 منٹ) ختم ہو گیا، اس لیے یہ تعداد شامل نہیں ہوئی۔ براہ کرم ذکر کا نام اور تعداد دونوں لکھ کر بھیجیں، مثلاً: درود پاک 100';

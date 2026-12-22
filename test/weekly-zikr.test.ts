@@ -43,3 +43,18 @@ test('PostgreSQL v1.1.21 weekly zikr: admin only, shown, cleared by the weekly r
     assert.match((await body('show2'))!,/مقرر نہیں/u,'a new week needs a new zikr');
   }finally{await store.pool.end();}
 });
+test('PostgreSQL v1.1.25: a bare number goes to the weekly zikr; without one it is left alone',{skip:!url},async()=>{
+  const store=new Store(url!),group='bare-'+randomBytes(8).toString('hex');
+  try{
+    await store.init();
+    await store.record({group,id:'seed',actor:'admin',admin:true,action:{type:'seed',counts:sampleCounts()}});
+    const start=(await store.current(group)).counts.ayat_kursi??0;
+    const weekly=(await ai.extract('آیت الکرسی 3200',false,[]));
+    await store.record({group,id:'b1',actor:'bob',admin:false,action:{type:'voice_confirm',count:3200,weekly:{updates:weekly.updates,newItems:weekly.newItems}}});
+    assert.equal((await store.current(group)).counts.ayat_kursi,start+3200);
+    await store.record({group,id:'b2',actor:'bob',admin:false,action:{type:'voice_confirm',count:50}});
+    assert.equal((await store.current(group)).counts.ayat_kursi,start+3200,'no weekly zikr: not counted');
+    await store.record({group,id:'u1',actor:'admin',admin:true,action:{type:'undo',target:'b1'}});
+    assert.equal((await store.current(group)).counts.ayat_kursi,start,'undo takes it back');
+  }finally{await store.pool.end();}
+});

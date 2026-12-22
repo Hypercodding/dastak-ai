@@ -1,3 +1,4 @@
+import type {Delta,NewZikr} from './catalog.ts';
 import makeWASocket,{fetchLatestWaWebVersion,DEFAULT_CONNECTION_CONFIG,DisconnectReason,normalizeMessageContent,downloadMediaMessage,jidNormalizedUser,type WAMessage,type GroupMetadata,type WASocket} from '@whiskeysockets/baileys';
 import pino from 'pino';
 import qr from 'qrcode-terminal';
@@ -244,7 +245,12 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
       }catch(e){safeLog('List reading failed'+safeError(e)+'.');return {type:'reply',text:'اس پیغام کا اندراج نہیں ہوا۔ براہ کرم دوبارہ بھیجیں۔'};}
     }
     const count=countOnly(cmd.text);
-    if(!cmd.explicit&&count!==null)return {type:'voice_confirm',count,quotedId:ext?.contextInfo?.stanzaId||undefined};
+    if(!cmd.explicit&&count!==null){
+      // With a weekly zikr set, a bare "3200" is that zikr (unless it answers a waiting voice note).
+      let weeklyAdd:{updates:Delta[];newItems?:NewZikr[]}|undefined;
+      if(weekly){const x=await ai.extract(weekly+' '+count,false,custom);if(x.intent==='add')weeklyAdd={updates:x.updates,newItems:x.newItems};}
+      return {type:'voice_confirm',count,quotedId:ext?.contextInfo?.stanzaId||undefined,weekly:weeklyAdd};
+    }
     try{
       const extraction=await ai.extract(cmd.text,cmd.explicit,custom);
       safeLog('Extraction: '+extraction.intent+'; matched='+extraction.updates.length+'; new='+String(extraction.newItems?.length||0)+'.');
