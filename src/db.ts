@@ -12,7 +12,7 @@ const {Pool}=pg;
 export type Action =
   | {type:'add'; updates:Delta[]; newItems?:NewZikr[]; note?:string}
   | {type:'edit';target:string;version:number;updates:Delta[];newItems?:NewZikr[];cancelId?:string;invalid?:boolean;numericCount?:number}
-  | {type:'voice_pending';candidate:VoiceCandidate}
+  | {type:'voice_pending';candidate:VoiceCandidate;text?:boolean}
   | {type:'voice_confirm';count:number;quotedId?:string;weekly?:{updates:Delta[];newItems?:NewZikr[]}}
   | {type:'list_pending';list:PendingList}
   | {type:'weekly_set';label:string}
@@ -235,7 +235,7 @@ export class Store{
         // The five minutes start when the bot asks, not when the voice note was
         // sent, so a transcription backlog cannot use up the member's time.
         await c.query("UPDATE dastak_events SET kind='reply',pending_voice=$3,pending_until=$4 WHERE group_id=$1 AND message_id=$2",[m.group,m.id,JSON.stringify(a.candidate),new Date(Math.max(Date.now(),boundary.getTime())+5*60_000)]);
-        reply='کیا آپ نے «'+candidateLabel(a.candidate,custom)+'» پڑھا ہے؟ اگر یہ ذکر درست ہے تو تصدیق کے لیے 5 منٹ کے اندر صرف درست تعداد لکھیں۔ اگر ذکر مختلف ہے تو درست نام اور تعداد دونوں لکھیں۔ ابھی کوئی شمار شامل نہیں ہوا۔';
+        reply=a.text?'«'+candidateLabel(a.candidate,custom)+'» کتنی بار پڑھا؟ 5 منٹ کے اندر صرف تعداد لکھ دیں، مثلاً: 100':'کیا آپ نے «'+candidateLabel(a.candidate,custom)+'» پڑھا ہے؟ اگر یہ ذکر درست ہے تو تصدیق کے لیے 5 منٹ کے اندر صرف درست تعداد لکھیں۔ اگر ذکر مختلف ہے تو درست نام اور تعداد دونوں لکھیں۔ ابھی کوئی شمار شامل نہیں ہوا۔';
       }
       else if(a.type==='voice_confirm'){
         // Bare numbers are valid only for the sender's immediately preceding
@@ -266,7 +266,7 @@ export class Store{
         else if(!pending.pending_until||pending.pending_until.getTime()<boundary.getTime()){
           await c.query('UPDATE dastak_events SET pending_voice=NULL,pending_until=NULL WHERE group_id=$1 AND message_id=$2',[m.group,pending.message_id]);
           // Explain only a recent expiry; a number days later is just chat.
-          if(pending.pending_until&&pending.pending_until.getTime()>boundary.getTime()-30*60_000)reply='وائس نوٹ کی تصدیق کا وقت (5 منٹ) ختم ہو گیا، اس لیے یہ تعداد شامل نہیں ہوئی۔ براہ کرم ذکر کا نام اور تعداد دونوں لکھ کر بھیجیں، مثلاً: درود پاک 100';
+          if(pending.pending_until&&pending.pending_until.getTime()>boundary.getTime()-30*60_000)reply='تصدیق کا وقت (5 منٹ) ختم ہو گیا، اس لیے یہ تعداد شامل نہیں ہوئی۔ براہ کرم ذکر کا نام اور تعداد دونوں لکھ کر بھیجیں، مثلاً: درود پاک 100';
         }
         else if(confusableVerse(candidateLabel(pending.pending_voice,custom))){
           await c.query('UPDATE dastak_events SET pending_voice=NULL,pending_until=NULL WHERE group_id=$1 AND message_id=$2',[m.group,pending.message_id]);

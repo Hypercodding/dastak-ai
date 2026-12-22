@@ -97,7 +97,13 @@ export function splitGluedCount(s:string):string{
 }
 // "1. سورۃ الزخرف=1": a list number at the start of a line is not a count or a Surah number.
 export function stripListNumbers(s:string):string{
-  return s.split(/\r?\n/u).map(l=>l.replace(/^(\s*)[0-9۰-۹٠-٩]{1,3}\s*[.)]\s*(?=\S*\p{L})/u,'$1')).join('\n');
+  return s.split(/\r?\n/u).map(l=>{
+    const dot=l.replace(/^(\s*)[0-9۰-۹٠-٩]{1,3}\s*[.)۔]\s*(?=\S*\p{L})/u,'$1');
+    if(dot!==l)return dot;
+    // "1- درود پاک 100": a dash number is list numbering only when the line has its own count.
+    const m=/^(\s*)[0-9۰-۹٠-٩]{1,3}\s*[-–—]\s*(.*\p{L}.*)$/u.exec(l);
+    return m&&/[0-9۰-۹٠-٩]/u.test(m[2])?m[1]+m[2]:l;
+  }).join('\n');
 }
 export function normalize(s:string):string {
   return digits(s.normalize('NFKC')).toLowerCase()

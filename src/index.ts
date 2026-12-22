@@ -12,7 +12,7 @@ import {pairingPage} from './pairing-page.ts';
 import {makeInboxInput,makeRevokeInboxInput,makeEditInboxInput,processInboxRow,type EditMetadata} from './inbox.ts';
 import {cancelItem} from './edits.ts';
 import {decideVoice,countOnly} from './voice.ts';
-import {isMemberList,readList,hasItems,listAnswer,applyWeekly,weeklyGeneric} from './list-confirm.ts';
+import {isMemberList,readList,hasItems,listAnswer,applyWeekly,weeklyGeneric,nameOnly} from './list-confirm.ts';
 import {acceptReceipt,weekBoundary} from './receipt-policy.ts';
 import {encryptMemberName,decryptReport,type MemberIdentity} from './member-reports.ts';
 import {memberJids,isGroupAdmin,rosterMember,privateAdminDestination} from './member-delivery.ts';
@@ -230,6 +230,8 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
     const weekly=current.weekly_period===current.period?current.weekly_zikr:null;
     if(!weekly&&weeklyGeneric(cmd.text))return {type:'reply',text:'کون سا ذکر؟ اس ہفتے کا ذکر ابھی مقرر نہیں ہوا۔ ذکر کا نام لکھ کر بھیجیں (مثلاً: یا سلام 3200)، یا ایڈمن /zikr یا سلام لکھ کر مقرر کریں۔'};
     cmd.text=applyWeekly(cmd.text,weekly);
+    const named=cmd.explicit?null:nameOnly(cmd.text,custom,weekly);
+    if(named)return {type:'voice_pending',candidate:named,text:true};
     if(answer)return {type:'list_answer',answer};
     if(isMemberList(cmd.text)){
       try{
