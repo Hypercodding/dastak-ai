@@ -29,7 +29,7 @@ test('PostgreSQL QA v1.1.25: «درود پاک» then «100» is durood, not the
   try{
     await store.init();
     await store.record({group,id:'seed',actor:'admin',admin:true,action:{type:'seed',counts:sampleCounts()}});
-    const s0=(await store.current(group)).counts;
+    const s0=(await store.current(group)).counts as Record<string,number>;
     await store.record({group,id:'n1',actor:'amy',admin:false,action:{type:'voice_pending',candidate:{id:'durood_pak'},text:true}});
     const q=(await store.pool.query('SELECT body FROM dastak_outbox WHERE group_id=$1 AND message_id=$2',[group,'n1'])).rows[0].body;
     assert.match(q,/درود پاک/u);assert.match(q,/کتنی بار/u);
