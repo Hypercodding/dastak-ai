@@ -91,6 +91,10 @@ export function parseIntegerCount(raw:string):number{
   if(grouped.includes(',')&&!/^(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})$/u.test(grouped))return NaN;
   return Number(grouped.replaceAll(',',''));
 }
+// "تلبیہ7" / "100بار": a count written against the word is still a count.
+export function splitGluedCount(s:string):string{
+  return s.replace(/(\p{L})(?=[0-9۰-۹٠-٩])/gu,'$1 ').replace(/([0-9۰-۹٠-٩])(?=[\u0600-\u06ff])(?=\p{L})/gu,'$1 ');
+}
 export function normalize(s:string):string {
   return digits(s.normalize('NFKC')).toLowerCase()
     .replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u202a-\u202e]/gu,'')
@@ -122,7 +126,13 @@ export function protectedTargetSupported(id:string,custom:CustomZikr[],source:st
   const target=protectedItem?[protectedItem.label,...protectedItem.aliases]:id==='hayy_qayyum'||id==='ya_salam'?byId.get(id)!.aliases:undefined;
   return !target||target.some(a=>normalize(source).includes(normalize(a)));
 }
+// "النباء" with a final hamza is a common spelling of "النبا": retry without it.
 export function resolveName(s:string,custom:CustomZikr[]=[]):string|undefined {
+  const found=resolveNameCore(s,custom);
+  if(found||!/ء[\s\u0640]*$/u.test(s))return found;
+  return resolveNameCore(s.replace(/ء[\s\u0640]*$/u,''),custom);
+}
+function resolveNameCore(s:string,custom:CustomZikr[]=[]):string|undefined {
   const protectedItem=protectedExtraName(s);
   if(protectedItem){
     // Historical custom aliases cannot redirect an explicitly distinct name.
