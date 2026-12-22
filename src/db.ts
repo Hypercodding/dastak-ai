@@ -13,7 +13,7 @@ export type Action =
   | {type:'add'; updates:Delta[]; newItems?:NewZikr[]; note?:string}
   | {type:'edit';target:string;version:number;updates:Delta[];newItems?:NewZikr[];cancelId?:string;invalid?:boolean;numericCount?:number}
   | {type:'voice_pending';candidate:VoiceCandidate;text?:boolean}
-  | {type:'voice_confirm';count:number;quotedId?:string;weekly?:{updates:Delta[];newItems?:NewZikr[]}}
+  | {type:'voice_confirm';count:number;quotedId?:string;weekly?:{updates:Delta[];newItems?:NewZikr[]};noWeekly?:boolean}
   | {type:'list_pending';list:PendingList}
   | {type:'weekly_set';label:string}
   | {type:'weekly_show'}
@@ -260,8 +260,14 @@ export class Store{
           // An isolated number must not be interpreted as a new recitation.
           // Keep it as plain chat so the member can still edit it into a
           // full report ("1000" → "استغفار 1000").
+          if(a.noWeekly&&!revokedEarly){
+            // Nothing says which zikr this number is for: ask, rather than lose it silently.
+            await c.query("UPDATE dastak_events SET kind='reply' WHERE group_id=$1 AND message_id=$2",[m.group,m.id]);
+            reply='یہ تعداد ('+a.count.toLocaleString('en-IN')+') کس ذکر کی ہے؟ اس ہفتے کا ذکر ابھی مقرر نہیں ہوا، اس لیے یہ شامل نہیں ہوئی۔ براہ کرم نام کے ساتھ بھیجیں، مثلاً: یا سلام '+a.count+'\nایڈمن: /zikr یا سلام';
+          }else{
           await c.query("UPDATE dastak_events SET kind='ignore' WHERE group_id=$1 AND message_id=$2 AND kind='voice_confirm'",[m.group,m.id]);
           return;
+          }
         }
         else if(!pending.pending_until||pending.pending_until.getTime()<boundary.getTime()){
           await c.query('UPDATE dastak_events SET pending_voice=NULL,pending_until=NULL WHERE group_id=$1 AND message_id=$2',[m.group,pending.message_id]);
@@ -473,7 +479,7 @@ export class Store{
           // they stay in the archived week. The admin is told how many.
           const late=Math.max(0,s.revision-(s.reset_version??s.revision));
           await c.query('INSERT INTO dastak_archive(group_id,period,counts,custom_items,started_at,ended_at,reset_by) SELECT group_id,period,counts,custom_items,started_at,$3,$2 FROM dastak_state WHERE group_id=$1',[m.group,m.actor,boundary]);
-          reply=(late?'/reset کے بعد آنے والے '+late+' اندراجات بھی پچھلے ہفتے کے ریکارڈ میں شامل ہیں۔ دیکھنے کے لیے: /last\n\n':'')+await updateCounts(zeroCounts(custom),true);
+          reply=(late?'/reset کے بعد آنے والے '+late+' اندراجات بھی پچھلے ہفتے کے ریکارڈ میں شامل ہیں۔ دیکھنے کے لیے: /last\n\n':'')+await updateCounts(zeroCounts(custom),true)+'\n\n📿 نیا ہفتہ شروع ہو گیا۔ اس ہفتے کا ذکر مقرر کریں: /zikr یا سلام';
           await c.query('UPDATE dastak_state SET period=period+1,started_at=$2,reset_token=NULL,reset_actor=NULL,reset_expires=NULL,reset_period=NULL,reset_version=NULL WHERE group_id=$1',[m.group,boundary]);
         }
       }
