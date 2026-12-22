@@ -359,13 +359,22 @@ safeLog('Database schema ready.');
 // Single worker lock protects WhatsApp session, queue ordering and weekly reset transactions.
 const guard=await store.pool.connect();
 guard.on('error',()=>{safeLog('Database worker lock lost; restarting.');process.exit(1);});
+// If this worker is killed without closing its connection, Postgres must notice
+// within about a minute and free the lock, so the next worker is not blocked for hours.
+await guard.query('SET tcp_keepalives_idle=30; SET tcp_keepalives_interval=10; SET tcp_keepalives_count=3');
 // During a deploy the old worker keeps the lock until Railway stops it, so a new
-// worker waits (up to 3 minutes) instead of exiting and using up its restarts.
+// worker waits (up to 15 minutes) instead of exiting and using up its restarts.
 let locked=false;
 for(let waited=0;;waited+=5){
   locked=(await guard.query('SELECT pg_try_advisory_lock(1729310101) AS locked')).rows[0].locked;
-  if(locked||waited>=180)break;
-  if(waited===0)safeLog('Previous worker still running; waiting for it to stop.');
+  if(locked||waited>=900)break;
+  // Railway stops the old worker within a minute or two of a deploy. A holder still
+  // there after 2 minutes is a session left behind by a killed worker: end it.
+  if(waited===120){
+    const ended=(await guard.query("SELECT count(pg_terminate_backend(l.pid))::int AS n FROM pg_locks l WHERE l.locktype='advisory' AND l.objid=1729310101 AND l.granted AND l.pid<>pg_backend_pid()")).rows[0].n;
+    if(ended)safeLog('Ended a stale worker session that still held the lock.');
+  }
+  if(waited%60===0)safeLog('Previous worker still running; waiting for it to stop ('+waited+' s).');
   await new Promise(r=>setTimeout(r,5000));
 }
 if(!locked){safeLog('Another worker owns this database; do not run multiple replicas.');process.exit(1);}
