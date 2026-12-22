@@ -184,6 +184,7 @@ test('PostgreSQL disposable DB: original report sequence, duplicate IDs, three f
   try{
     await store.init();
     await store.record({group,id:'seed',actor:'admin',admin:true,action:{type:'seed',counts:zeroCounts()}});
+    await store.pool.query('UPDATE dastak_state SET quiet=false WHERE group_id=$1',[group]); // these checks read the per-message receipts
     for(const r of [...reports,...reports]){
       const n=countOnly(r.text);
       const e=n===null?await ai.extract(r.text):null;
