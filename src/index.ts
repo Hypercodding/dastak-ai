@@ -239,7 +239,8 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
         if(list.updates.length>=5&&!list.newItems.length&&list.updates.every(u=>current.counts[u.id]===u.count))
           return {type:'reply',text:'یہ گروپ کی موجودہ کل تعداد کی کاپی لگتی ہے، اس لیے اس سے کچھ شامل نہیں کیا گیا (ورنہ گنتی دوگنی ہو جاتی)۔ براہ کرم صرف اپنی پڑھی ہوئی تعداد لکھیں۔'};
         // A member's list is added straight away; deleting or editing it later still adjusts the counts.
-        return {type:'add',updates:list.updates,newItems:list.newItems};
+        const note=list.skipped.length?'باقی شامل ہو گیا، لیکن یہ '+(list.skipped.length===1?'لائن':'لائنیں')+' سمجھ نہیں آئیں:\n'+list.skipped.slice(0,8).map(l=>'• '+l).join('\n')+'\nبراہ کرم انہیں نام اور تعداد کے ساتھ دوبارہ بھیجیں، مثلاً: تلبیہ 7':undefined;
+        return {type:'add',updates:list.updates,newItems:list.newItems,note};
       }catch(e){safeLog('List reading failed'+safeError(e)+'.');return {type:'reply',text:'اس پیغام کا اندراج نہیں ہوا۔ براہ کرم دوبارہ بھیجیں۔'};}
     }
     const count=countOnly(cmd.text);

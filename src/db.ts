@@ -10,7 +10,7 @@ import {listQuestion,hasItems,knownUpdates,LIST_CONFIRM_MINUTES,type PendingList
 import {buildMemberReport,renderMemberReport,encryptReport,type MemberEvent,type MemberReportOptions} from './member-reports.ts';
 const {Pool}=pg;
 export type Action =
-  | {type:'add'; updates:Delta[]; newItems?:NewZikr[]}
+  | {type:'add'; updates:Delta[]; newItems?:NewZikr[]; note?:string}
   | {type:'edit';target:string;version:number;updates:Delta[];newItems?:NewZikr[];cancelId?:string;invalid?:boolean;numericCount?:number}
   | {type:'voice_pending';candidate:VoiceCandidate}
   | {type:'voice_confirm';count:number;quotedId?:string}
@@ -436,6 +436,8 @@ export class Store{
         }
         changes={};for(const id of Object.keys(next))if(next[id]!==s.counts[id])changes[id]={before:s.counts[id]??(id.startsWith('custom_')?0:null),after:next[id]};
         reply=await commit(next,a.type==='add'?'✅ اندراج ہو گیا':'🛠️ ایڈمن نے تعداد درست کی');
+        // Lines of a list that could not be read are always mentioned, even in quiet mode.
+        if(a.type==='add'&&a.note)reply=reply?reply+'\n\n'+a.note:a.note;
       } else if(a.type==='undo'){
         const target=(await c.query('SELECT * FROM dastak_events WHERE group_id=$1 AND message_id=$2 AND period=$3 AND kind IN (\'add\',\'set\') AND NOT undone',[m.group,a.target,s.period])).rows[0];
         if(!target?.changes||!Object.keys(target.changes).length)reply='اس پیغام کا قابلِ واپسی ریکارڈ موجود نہیں۔';
