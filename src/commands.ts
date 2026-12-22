@@ -1,5 +1,6 @@
 import {render,zeroCounts,parseSeed,resolveName,byId,digits,parseIntegerCount,MAX_COUNT,knownId,type CustomZikr} from './catalog.ts';
 import {weeklyLabelError} from './list-confirm.ts';
+import {parseAutoSpec} from './auto-total.ts';
 import type {Action} from './db.ts';
 export const help=`دستک اسسٹنٹ
 /total — موجودہ مکمل ریکارڈ
@@ -15,6 +16,9 @@ export const help=`دستک اسسٹنٹ
 /check — اصل رپورٹ پر reply دے کر اندراج دیکھیں
 /zikr یا سلام — اس ہفتے کا ذکر مقرر کریں («ذکر 3200» اسی میں جائے گا)
 /zikr — اس ہفتے کا ذکر دیکھیں
+/timer 9pm — کل تعداد روزانہ اس وقت خود بھیجیں (یا /timer 6h، /timer 9am,9pm)
+/timer off — خودکار کل تعداد بند
+/replies on یا off — ہر اندراج پر جواب آن/بند
 /members — موجودہ ہفتے کی ممبر وار رپورٹ (نجی چیٹ)
 /members last — گزشتہ نشست کی ممبر وار رپورٹ (نجی چیٹ)
 /undo — اصل اندراج کے پیغام پر reply
@@ -50,6 +54,16 @@ export function command(text:string,quotedText?:string,quotedId?:string,custom:C
       if(['clear','off','ختم','ہٹائیں'].includes(arg.toLowerCase()))return {type:'weekly_set',label:''};
       const label=arg.replace(/\s+/gu,' ').trim(),bad=weeklyLabelError(label);
       return bad?message(bad):{type:'weekly_set',label};
+    }
+    case 'timer':{
+      if(!arg)return {type:'timer_show'};
+      if(['off','stop','بند','ختم'].includes(arg.toLowerCase()))return {type:'timer_set',spec:null};
+      const spec=parseAutoSpec(arg);
+      return spec?{type:'timer_set',spec}:message('مثال: /timer 9pm  یا  /timer 9am,9pm  یا  /timer 6h');
+    }
+    case 'replies':{
+      const v=arg.toLowerCase();
+      return ['on','آن'].includes(v)?{type:'replies',on:true}:['off','بند','آف'].includes(v)?{type:'replies',on:false}:message('مثال: /replies off  یا  /replies on');
     }
     case 'check':return quotedId?{type:'check',target:quotedId}:message('اصل رپورٹ پر reply دے کر /check لکھیں۔');
     case 'undo':return quotedId?{type:'undo',target:quotedId}:message('اصل اندراج کے پیغام پر reply دے کر /undo لکھیں۔');

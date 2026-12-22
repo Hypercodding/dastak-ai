@@ -235,7 +235,11 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
         const list=await readList(cmd.text,line=>ai.extract(line,cmd.explicit,custom),custom);
         safeLog('List read: matched='+list.updates.length+'; new='+list.newItems.length+'; skipped='+list.skipped.length+'.');
         if(!hasItems(list))return list.skipped.length?{type:'reply',text:clarifyText.default}:null;
-        return {type:'list_pending',list};
+        // A copy of the group's own totals would double them: refuse it.
+        if(list.updates.length>=5&&!list.newItems.length&&list.updates.every(u=>current.counts[u.id]===u.count))
+          return {type:'reply',text:'یہ گروپ کی موجودہ کل تعداد کی کاپی لگتی ہے، اس لیے اس سے کچھ شامل نہیں کیا گیا (ورنہ گنتی دوگنی ہو جاتی)۔ براہ کرم صرف اپنی پڑھی ہوئی تعداد لکھیں۔'};
+        // A member's list is added straight away; deleting or editing it later still adjusts the counts.
+        return {type:'add',updates:list.updates,newItems:list.newItems};
       }catch(e){safeLog('List reading failed'+safeError(e)+'.');return {type:'reply',text:'اس پیغام کا اندراج نہیں ہوا۔ براہ کرم دوبارہ بھیجیں۔'};}
     }
     const count=countOnly(cmd.text);
@@ -380,8 +384,13 @@ if(cfg.discover&&!cfg.phone&&process.env.PAIRING_PAGE_TOKEN){
 }
 await connect();
 const timer=setInterval(()=>{void drainInbox();void flush();},1000);
+let autoBusy=false;
+const autoTimer=setInterval(()=>{
+  if(autoBusy||cfg.discover)return;autoBusy=true;
+  store.autoTotal(cfg.group).then(sent=>{if(sent){safeLog('Scheduled total queued.');void flush();}}).catch(e=>safeLog('Scheduled total failed'+safeError(e)+'.')).finally(()=>{autoBusy=false;});
+},30_000);
 const shutdown=async()=>{
-  if(stopping)return;stopping=true;online=false;clearInterval(timer);pairing?.server.close();
+  if(stopping)return;stopping=true;online=false;clearInterval(timer);clearInterval(autoTimer);pairing?.server.close();
   await Promise.race([Promise.allSettled([ingress,drainPromise]),pause(8000)]);
   try{socket?.end(undefined);}catch{}
   guard.release();await store.pool.end();process.exit(0);

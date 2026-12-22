@@ -203,6 +203,7 @@ test('PostgreSQL v1.1.13: voice answer after chat, supersede, reset with late re
   try{
     await store.init();
     await send('seed','admin',{type:'seed',counts:zeroCounts()},true);
+    await store.pool.query('UPDATE dastak_state SET quiet=false WHERE group_id=$1',[group]); // these checks read the per-message receipts
     // C4: chat or a clarification between the question and the number.
     await send('v1','alice',{type:'voice_pending',candidate:{id:'ayat_karima'}});
     await store.rememberIgnored(group,'chat1','alice',['alice']);
