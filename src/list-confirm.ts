@@ -66,15 +66,45 @@ export function nameOnly(text:string,custom:CustomZikr[],weekly:string|null|unde
   // A Surah named alone already counts as one reading; Quran and para stay as they are.
   return id&&!id.startsWith('surah_')&&id!=='quran'&&id!=='para'?{id}:null;
 }
+// A forwarded report often carries the member's name: "ذاکرہ خاتون\nدرود پاک 100",
+// "Ami: Durood 500", "از طرف فاطمہ". A line or prefix with no count that names no
+// zikr, Surah or the generic «ذکر» is the sender, not a reading: drop it.
+const senderWords=/^(?:نام|name|از طرف|منجانب|from|by|بھیجنے والی|بھیجنے والا)\s*[:：\-–—]?\s*/iu;
+const greeting=/^(?:السلام علیکم|اسلام علیکم|assalam ?o? ?alaikum|aoa|salam)\b/iu;
+function isSenderLine(line:string,custom:CustomZikr[]):boolean{
+  const clean=line.replace(/[*_~]/gu,'').replace(senderWords,'').replace(/[\p{P}\p{S}]+/gu,' ').replace(/\s+/gu,' ').trim();
+  if(!clean||clean.length>40||/[0-9۰-۹٠-٩]/u.test(line))return false;
+  if(greeting.test(clean))return false;
+  if(genericWord.test(clean)||surahWord.test(' '+clean+' ')||/^(?:یا|ya)\s/iu.test(clean))return false;
+  if(resolveName(clean,custom))return false;
+  // At most four words: a name, not a sentence.
+  return clean.split(' ').length<=4;
+}
+export function stripSender(text:string,custom:CustomZikr[]):string{
+  const lines=text.split(/\r?\n/u);
+  const filled=lines.filter(l=>l.trim());
+  if(filled.length>=2&&filled.some(l=>/[0-9۰-۹٠-٩]/u.test(l))){
+    const praise=/^(?:الحمد ?للہ|الحمد ?لله|ماشاء ?اللہ|ماشاءالله|سبحان ?اللہ|جزاک ?اللہ(?: خیرا?)?|آمین|ان ?شاء ?اللہ|alhamdulillah|mashallah|masha allah|subhanallah|jazakallah|ameen)[\s\p{P}\p{S}]*$/iu;
+    const kept=lines.filter(l=>!l.trim()||(!isSenderLine(l,custom)&&!praise.test(l.replace(/[*_~]/gu,'').trim())));
+    if(kept.some(l=>l.trim())&&kept.length!==lines.length)return kept.join('\n').trim();
+  }
+  if(filled.length===1){
+    // "ذاکرہ خاتون: درود پاک 100" or "Ami - 3200": a name before a colon or dash.
+    const m=/^\s*([^\n:：0-9۰-۹٠-٩]{2,40}?)\s*(?:[:：]|\s[-–—]\s)\s*(.*[0-9۰-۹٠-٩].*)$/u.exec(text);
+    if(m&&isSenderLine(m[1],custom))return m[2].trim();
+  }
+  return text;
+}
 // The group's zikr of the week: "ذکر 3200" / "Zikar\n3200" means that zikr.
 const countOf=(line:string)=>(digits(line).match(/[0-9][0-9,،٬]*/u)||[''])[0];
 // "سورہ 36" names a Surah, never the week's zikr.
 const surahWord=/(?:^|\s)(?:سورہ|سورۃ|سورة|سورت|سورتیں|surah|surat|sura)(?:\s|$)/iu;
-const weeklyLine=(line:string)=>genericOnly(line)&&!surahWord.test(digits(line).replace(/[0-9,،٬=:\-.]+/gu,' '));
+const filler=/(?:^|\s)(?:آج|آج کا|کا|کی|کے|میرا|میری|مکمل|ہو گیا|ہوگیا|پڑھا|پڑھ لیا|الحمدللہ|الحمد للہ|done|complete|completed|today|my)(?=\s|$)/giu;
+const weeklyLine=(line:string)=>{const l=line.replace(filler,' ').replace(/\s+/gu,' ').trim();return !!l&&genericOnly(l)&&!surahWord.test(digits(l).replace(/[0-9,،٬=:\-.]+/gu,' '));};
 export function weeklyGeneric(text:string){return weeklyLine(text.replace(/\s+/gu,' ').trim());}
 export function applyWeekly(text:string,label:string|null|undefined):string{
   if(!label)return text;
-  if(weeklyGeneric(text))return label+' '+countOf(text);
+  if(weeklyGeneric(text))return label+' '+countOf(text.replace(/\s+/gu,' '));
   return text.split(/\r?\n/u).map(l=>weeklyLine(l.trim())?label+' '+countOf(l):l).join('\n');
 }
 export function weeklyLabelError(label:string):string|null{

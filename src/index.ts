@@ -12,7 +12,7 @@ import {pairingPage} from './pairing-page.ts';
 import {makeInboxInput,makeRevokeInboxInput,makeEditInboxInput,processInboxRow,type EditMetadata} from './inbox.ts';
 import {cancelItem} from './edits.ts';
 import {decideVoice,countOnly} from './voice.ts';
-import {isMemberList,readList,hasItems,listAnswer,applyWeekly,weeklyGeneric,nameOnly} from './list-confirm.ts';
+import {isMemberList,readList,hasItems,listAnswer,applyWeekly,weeklyGeneric,nameOnly,stripSender} from './list-confirm.ts';
 import {acceptReceipt,weekBoundary} from './receipt-policy.ts';
 import {encryptMemberName,decryptReport,type MemberIdentity} from './member-reports.ts';
 import {memberJids,isGroupAdmin,rosterMember,privateAdminDestination} from './member-delivery.ts';
@@ -25,6 +25,8 @@ let ingress=Promise.resolve(), drainPromise:Promise<void>|undefined, flushActive
 let pairing:ReturnType<typeof pairingPage>|undefined;
 const actorHash=(id:string)=>createHmac('sha256',secret).update(id).digest('hex');
 function safeLog(message:string){console.log(new Date().toISOString(),message);}
+// Debug only (LOG_TRANSCRIPTS=1): the text of a message or line that could not be read.
+function debugUnread(kind:string,text:string){if(process.env.LOG_TRANSCRIPTS==='1')console.log('Unread '+kind+' (debug): '+JSON.stringify(text.slice(0,400)));}
 function safeError(e:unknown){
   const code=e instanceof Error?/^OpenAI HTTP (\d{3})$/.exec(e.message)?.[1]:undefined;
   if(code)return ' (OpenAI HTTP '+code+')';
@@ -235,6 +237,8 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
     // «ہاں» / «نہیں» answers the member's own waiting list (if any).
     const answer=cmd.explicit?null:listAnswer(cmd.text);
     // "ذکر 3200" means this week's zikr, once an admin has set it with /zikr.
+    // A forwarded report's sender name is not a reading.
+    if(!cmd.explicit)cmd.text=stripSender(cmd.text,custom);
     const weekly=current.weekly_period===current.period?current.weekly_zikr:null;
     if(!weekly&&weeklyGeneric(cmd.text))return {type:'reply',text:'کون سا ذکر؟ اس ہفتے کا ذکر ابھی مقرر نہیں ہوا۔ ذکر کا نام لکھ کر بھیجیں (مثلاً: یا سلام 3200)، یا ایڈمن /zikr یا سلام لکھ کر مقرر کریں۔'};
     cmd.text=applyWeekly(cmd.text,weekly);
@@ -250,6 +254,7 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
         if(list.updates.length>=5&&!list.newItems.length&&list.updates.every(u=>current.counts[u.id]===u.count))
           return {type:'reply',text:'یہ گروپ کی موجودہ کل تعداد کی کاپی لگتی ہے، اس لیے اس سے کچھ شامل نہیں کیا گیا (ورنہ گنتی دوگنی ہو جاتی)۔ براہ کرم صرف اپنی پڑھی ہوئی تعداد لکھیں۔'};
         // A member's list is added straight away; deleting or editing it later still adjusts the counts.
+        for(const l of list.skipped)debugUnread('list line',l);
         const note=list.skipped.length?'باقی شامل ہو گیا، لیکن یہ '+(list.skipped.length===1?'لائن':'لائنیں')+' سمجھ نہیں آئیں:\n'+list.skipped.slice(0,8).map(l=>'• '+l).join('\n')+'\nبراہ کرم انہیں نام اور تعداد کے ساتھ دوبارہ بھیجیں، مثلاً: تلبیہ 7':undefined;
         return {type:'add',updates:list.updates,newItems:list.newItems,note};
       }catch(e){safeLog('List reading failed'+safeError(e)+'.');return {type:'reply',text:'اس پیغام کا اندراج نہیں ہوا۔ براہ کرم دوبارہ بھیجیں۔'};}
@@ -264,10 +269,10 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
     try{
       const extraction=await ai.extract(cmd.text,cmd.explicit,custom);
       safeLog('Extraction: '+extraction.intent+'; matched='+extraction.updates.length+'; new='+String(extraction.newItems?.length||0)+'.');
-      if(extraction.intent==='ignore')return extraction.reason==='snapshot'?{type:'reply',text:clarifyText.snapshot}:null;
-      if(extraction.intent==='clarify')return {type:'reply',text:clarifyText[extraction.reason||'default']||clarifyText.default};
+      if(extraction.intent==='ignore'){if(/[0-9۰-۹٠-٩]/u.test(cmd.text))debugUnread('ignored with a number',cmd.text);return extraction.reason==='snapshot'?{type:'reply',text:clarifyText.snapshot}:null;}
+      if(extraction.intent==='clarify'){debugUnread('message',cmd.text);return {type:'reply',text:clarifyText[extraction.reason||'default']||clarifyText.default};}
       return {type:'add',updates:extraction.updates,newItems:extraction.newItems};
-    }catch(e){safeLog('Extraction failed'+safeError(e)+'.');return {type:'reply',text:'اس پیغام کا اندراج نہیں ہوا۔ براہ کرم دوبارہ بھیجیں۔'};}
+    }catch(e){safeLog('Extraction failed'+safeError(e)+'.');debugUnread('message',cmd.text);return {type:'reply',text:'اس پیغام کا اندراج نہیں ہوا۔ براہ کرم دوبارہ بھیجیں۔'};}
   };
   const result=await execute();
   if(!result){if(current?.seeded)await store.rememberIgnored(group,id,actor,actorAliases);return;}
