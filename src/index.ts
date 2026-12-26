@@ -193,7 +193,7 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
       }catch{return {type:'edit',target:edit.targetId,version:edit.version,updates:[],invalid:true};}
     }
     if(voice&&!text){
-      if(voice.contextInfo?.isForwarded)return null;
+      // A forwarded voice note is a reading like any other (v1.1.29).
       if(!cfg.openai)return {type:'reply',text:'وائس نوٹ کی سہولت ابھی فعال نہیں۔ براہ کرم تعداد تحریر کر دیں۔'};
       // Long notes are almost always group conversation: no reply.
       if(Number(voice.seconds||0)>180||Number(voice.fileLength||0)>10*1024*1024){safeLog('Voice note over 3 minutes skipped.');return null;}
@@ -220,8 +220,12 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
       // a report; most voice notes are conversation, so stay silent and log it.
       }catch(e){safeLog('Voice processing failed'+safeError(e)+'; no reply sent.');return null;}
     }
-    // Forwarded or quoted cumulative lists are not added automatically.
-    if(ext?.contextInfo?.isForwarded&&!text.trim().startsWith('/add'))return null;
+    // Forwarded readings are counted (v1.1.29). A forwarded command never runs:
+    // a forwarded /reset or /set must not change the totals by accident.
+    if(ext?.contextInfo?.isForwarded){
+      if(/^\s*[\/／]/u.test(text)&&!text.trim().startsWith('/add')){safeLog('Forwarded command skipped.');return null;}
+      safeLog('Forwarded message: read as a report.');
+    }
     const quoted=normalizeMessageContent(ext?.contextInfo?.quotedMessage);
     const custom=current?.custom_items||[];
     const cmd=command(text,quoted?.conversation||quoted?.extendedTextMessage?.text||undefined,ext?.contextInfo?.stanzaId||undefined,custom);
