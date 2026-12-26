@@ -25,3 +25,10 @@ test('Real message 26 Dec 10:02 PM: «سورہ نباء سے سورہ والنا
   for(const [t,id] of [['سورہ والضحی','surah_093'],['سورہ والتین','surah_095'],['سورہ والشمس','surah_091'],['سورہ والفجر','surah_089'],['سورہ والطور','surah_052']])assert.deepEqual(await ids(t),[id+':1'],t);
   assert.deepEqual(await ids('سورہ واقعہ'),['surah_056:1'],'«واقعہ» is not «و» + «اقعہ»');
 });
+test('Real messages 26 Dec 10:28 & 10:53 PM: «1 kalma 3», «2 kalma3», «سورہ الشعرا»',async()=>{
+  const l=await readList('1 kalma 3\n2 kalma3\nدرود پاک 100',x=>ai.extract(x,false,[]),[]);
+  assert.deepEqual(l.updates,[{id:'kalima_1',count:3},{id:'kalima_2',count:3},{id:'durood_pak',count:100}]);assert.equal(l.skipped.length,0);
+  const ids=async(t:string)=>(await ai.extract(t,false,[])).updates.map(u=>u.id+':'+u.count).join(',');
+  for(const [t,id] of [['سورہ الشعرا','surah_026'],['سورہ النسا','surah_004'],['سورہ الاسرا','surah_017'],['سورہ الانبیا','surah_021']])assert.equal(await ids(t),id+':1',t);
+  assert.equal(await ids('1 کلمہ 3'),'kalima_1:3');assert.equal(await ids('teesra kalma 33'),'kalima_3:33');assert.equal(await ids('کلمہ 100'),'kalima_1:100');
+});

@@ -96,7 +96,13 @@ export function parseIntegerCount(raw:string):number{
 // "1 Tasbeeh Ya Salaam", "3 تسبیح یا سلام", "ek tasbeeh": one tasbeeh is 100 (group rule).
 const TASBEEH=100;
 const tasbeehWord='(?:tasbeeh|tasbih|tasbeh|tasbee|tasbi|تسبیح|تسبیحات|تسبیحیں)';
+// "1 kalma 3", "2 kalma3", "1 کلمہ 3": which kalima, then how many times (group rule).
+const KALIMA_NAMES=['','پہلا کلمہ','دوسرا کلمہ','تیسرا کلمہ','چوتھا کلمہ'];
+export function kalimaNumbered(s:string):string{
+  return s.split(/\r?\n/u).map(l=>l.replace(/^(\s*)([1-4۱-۴١-٤])\s*(?:kalma|kalima|kalmah|kalimah|kalme|کلمہ)\s*([0-9۰-۹٠-٩][0-9۰-۹٠-٩,]*)\s*(?:bar|baar|times?|بار|مرتبہ|دفعہ)?\s*$/iu,(_m,sp,n,c)=>sp+KALIMA_NAMES[Number(digits(n))]+' '+c)).join('\n');
+}
 export function normalizeCountWords(s:string):string{
+  s=kalimaNumbered(s);
   s=s.replace(/([0-9۰-۹٠-٩])[٫](?=[0-9۰-۹٠-٩]{3}(?![0-9۰-۹٠-٩]))/gu,'$1');
   s=s.replace(new RegExp('(?<![\\p{L}\\d])(?:ek|aik|ik|one|ایک|اک)\\s+'+tasbeehWord+'(?![\\p{L}])','giu'),String(TASBEEH));
   s=s.replace(new RegExp('(?<![\\p{L}\\d])([0-9۰-۹٠-٩]{1,3})\\s*'+tasbeehWord+'(?![\\p{L}])','giu'),(_m,n)=>String(Number(digits(n))*TASBEEH));
@@ -165,6 +171,8 @@ export function resolveName(s:string,custom:CustomZikr[]=[]):string|undefined {
   // "والناس", "والضحیٰ", "والعصر": Surah names as recited, with «و» before «ال».
   const noWa=s.replace(/(^|\s)و(?=ال)/gu,'$1');
   if(noWa!==s){const r=resolveNameCore(noWa,custom);if(r)return r;}
+  // "الشعرا", "النسا", "الاسرا", "الانبیا": the final hamza is often left off.
+  if(/ا[\s\u0640]*$/u.test(s)){const r=resolveNameCore(s.replace(/ا[\s\u0640]*$/u,'اء'),custom);if(r)return r;}
   if(!/ء[\s\u0640]*$/u.test(s))return undefined;
   return resolveNameCore(s.replace(/ء[\s\u0640]*$/u,''),custom);
 }

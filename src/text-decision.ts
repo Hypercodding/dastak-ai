@@ -44,7 +44,7 @@ export async function decideText(c:TextContext):Promise<Action|null>{
       try{
         const list=await readList(cmd.text,line=>ai.extract(line,cmd.explicit,custom),custom);
         safeLog('List read: matched='+list.updates.length+'; new='+list.newItems.length+'; skipped='+list.skipped.length+'.');
-        if(!hasItems(list))return list.skipped.length?{type:'reply',text:clarifyText.default}:null;
+        if(!hasItems(list)){for(const l of list.skipped)debugUnread('list line',l);return list.skipped.length?{type:'reply',text:clarifyText.default}:null;}
         // A copy of the group's own totals would double them: refuse it.
         if(list.updates.length>=5&&!list.newItems.length&&list.updates.every(u=>current.counts[u.id]===u.count))
           return {type:'reply',text:'یہ گروپ کی موجودہ کل تعداد کی کاپی لگتی ہے، اس لیے اس سے کچھ شامل نہیں کیا گیا (ورنہ گنتی دوگنی ہو جاتی)۔ براہ کرم صرف اپنی پڑھی ہوئی تعداد لکھیں۔'};
@@ -64,7 +64,7 @@ export async function decideText(c:TextContext):Promise<Action|null>{
     try{
       const extraction=await ai.extract(cmd.text,cmd.explicit,custom);
       safeLog('Extraction: '+extraction.intent+'; matched='+extraction.updates.length+'; new='+String(extraction.newItems?.length||0)+'.');
-      if(extraction.intent==='ignore'){if(/[0-9۰-۹٠-٩]/u.test(cmd.text))debugUnread('ignored with a number',cmd.text);return extraction.reason==='snapshot'?{type:'reply',text:clarifyText.snapshot}:null;}
+      if(extraction.intent==='ignore'){debugUnread(/[0-9۰-۹٠-٩]/u.test(cmd.text)?'ignored with a number':'ignored',cmd.text);return extraction.reason==='snapshot'?{type:'reply',text:clarifyText.snapshot}:null;}
       if(extraction.intent==='clarify'){debugUnread('message',cmd.text);return {type:'reply',text:clarifyText[extraction.reason||'default']||clarifyText.default};}
       return {type:'add',updates:extraction.updates,newItems:extraction.newItems};
     }catch(e){safeLog('Extraction failed'+safeError(e)+'.');debugUnread('message',cmd.text);return {type:'reply',text:'اس پیغام کا اندراج نہیں ہوا۔ براہ کرم دوبارہ بھیجیں۔'};}
