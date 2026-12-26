@@ -273,7 +273,27 @@ export function structured(text:string, explicit=false,custom:CustomZikr[]=[]):E
   text=colloquialClean(text,custom);
   if(!text)return ignored;
   const result=structuredCore(text,explicit,custom);
-  return result??pairedItems(text,custom);
+  return result??invocation(text,custom)??pairedItems(text,custom);
+}
+// "یا ولی یا نصیر۔ 500", "یا سلام یا مومن 100": one to four «یا …» invocations of
+// Allah's names with one count. Known names map to their line; a new one becomes
+// a new line under the words as written, without needing the AI.
+function invocation(text:string,custom:CustomZikr[]):Extraction|null{
+  if(/\n/u.test(text.trim()))return null;
+  const n=normalizeSpokenNumbers(text).replace(/\s+/gu,' ').trim();
+  const m=/^((?:یا ?[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FF\p{M}]{2,14} ?){1,4}?)\s*[۔:=\-–—،,]*\s*(\d[\d,،٬]*)\s*(?:بار|مرتبہ|دفعہ|times?|bar|baar|dafa)?\s*[۔.!]*$/u.exec(n)
+    ??/^(\d[\d,،٬]*)\s*(?:بار|مرتبہ|دفعہ)?\s*[۔:=\-–—،,]*\s*((?:یا ?[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FF\p{M}]{2,14} ?){1,4}?)\s*[۔.!]*$/u.exec(n);
+  if(!m)return null;
+  const [name,raw]=/^\d/u.test(m[1])?[m[2],m[1]]:[m[1],m[2]];
+  const label=name.replace(/یا(?=\S)/gu,'یا ').replace(/\s+/gu,' ').trim();
+  const words=label.split(' ');
+  if(words.length<2||words.length%2||words.some((w,i)=>i%2===0?w!=='یا':w==='یا'))return null;
+  const count=Number(raw.replace(/[,،٬]/gu,''));
+  if(!safe(count))return null;
+  const id=resolveName(label,custom);
+  if(id)return {intent:'add',updates:[{id,count}]};
+  const item={label,sourceName:label,count};
+  return validNewZikr(item)?{intent:'add',updates:[],newItems:[item]}:null;
 }
 // "درود پاک 500 آیت الکرسی 7 سورہ ملک 1" or "500 درود پاک 7 آیت الکرسی":
 // names and counts alternate on one line with no commas. Every name must be
