@@ -16,7 +16,7 @@ const rawAzkar = [
 ['allahuakbar','اللہ اکبر=','513','allahu akbar|allah akbar'],
 ['allahus_samad','اللہ الصمد=','18656','اللہ السمد|allahus samad|allah al samad'],
 ['hayy_qayyum','یاحیُّ یا قیُّوم=','411','یا حی یا قیوم|ya hayyu ya qayyum'],
-['dhul_jalal','یا ذوالجلال ولاکرام= ','300','یا ذوالجلال والاکرام|یا ذا الجلال والاکرام|ya zul jalal wal ikram'],
+['dhul_jalal','یا ذوالجلال ولاکرام= ','300','یا ذوالجلال والاکرام|یا ذا الجلال والاکرام|ya zul jalal wal ikram|ya zul jalali wal ikram|ya zuljalali wal ikram|ya zul jalal wal ikraam|ya zul jalali wal ikraam|ya dhul jalali wal ikram|ya zal jalali wal ikram|ya zuljalal wal ikram'],
 ['kalima_1','پہلا کلمہ=','52,900','اول کلمہ|کلمہ طیبہ|کلمہ طیبہ شریف|kalma tayyaba|kalma tayyiba|kalima tayyaba|kalima tayyiba|kalma tayyabah|kalma e tayyaba|kalma tayaba|pehla kalma|pahla kalma|pehla kalima|pahla kalima|pehla kalmah|pahla kalmah|pehla kalimah|pahla kalimah|first kalima|first kalma|کلمہ|کلمہ شریف|kalma|kalma sharif|kalma shareef|kalima|kalima sharif'],
 ['kalima_2','دوسرا کلمہ=','300','کلمہ شہادت|kalma shahadat|kalima shahadat|dosra kalma|doosra kalma|dusra kalma|dosra kalima|doosra kalima|dusra kalima|second kalima|second kalma'],
 ['kalima_3','تیسرا کلمہ=','1200','کلمہ تمجید|kalma tamjeed|kalima tamjeed|teesra kalma|tisra kalma|teesra kalima|tisra kalima|third kalima|third kalma'],
@@ -24,16 +24,16 @@ const rawAzkar = [
 ['ayat_karima','آیت کریمہ=','380','ayat kareema|ayat karima|ayat e kareema|ayat e karima|ayate karima|ayate kareema|aayat e kareema|aayat kareema|آیت کریمہ شریف|آیتِ کریمہ|ayat karima sharif'],
 ['ayat_kursi','آیت الکرسی=','568','آیت الکرسی|آیت کرسی|ayat ul kursi|ayatul kursi|ayat al kursi|aayat ul kursi|aayat al kursi|aayatul kursi|ayat e kursi|aytal kursi|ayatal kursi|ayat ul kursi shareef|آیۃ الکرسی|آیت الکرسی شریف|آیت الکرسی پاک|ayatul kursi sharif'],
 ['hawqala','لا حول ولا قوت الا باللہ =','100','لا حول ولا قوة الا بالله|لا حول ولا قوۃ الا باللہ|la hawla wala quwwata illa billah|la hawla wala quwwata|la hol wala quwwat|lahol wala quwwat|lahol|لاحول|لا حول|lahaul|la hawl|لاحول ولا قوۃ|لاحول ولا قوت|lahol wala quwwata illa billah|la hawla'],
-['ya_salam','یا سلام یااللہ=','100','یا سلام یا اللہ|ya salam ya allah'],
+['ya_salam','یا سلام یااللہ=','100','یا سلام یا اللہ|ya salam ya allah|ya salaam ya allah|ya salam ya allaah|ya salaam ya allaah'],
 ['ya_hafiz','یا حفیظ۔','1210','ya hafiz|ya hafeez'],
 ['talbiyah','تلبیہ۔','113','talbiyah|talbia|talbiya|talbiah|تلبیہ|تلبیہ شریف|لبیک اللہم لبیک|labbaik allahumma labbaik|labbaik allahuma labbaik|لبیک'],
 ['subhan_bihamdihi','سبحان اللہ وبحمدہ۔','100','subhanallah wa bihamdihi|سبحان اللہ و بحمدہ|سبحان اللہ وبحمدہ سبحان اللہ العظیم|سبحان اللہ و بحمدہ سبحان اللہ العظیم|subhanallahi wa bihamdihi|subhanallah wa bihamdihi subhanallahil azeem|subhan allah wa bihamdihi'],
 ['inna_lillah','انا للہ و ا نا علیہ راجعون۔','100','انا للہ و انا الیہ راجعون|انا للہ وانا الیہ راجعون|inna lillahi wa inna ilaihi rajiun'],
 ['dua_jamila','دعا جمیلہ۔ ','','dua jamila|دعائے جمیلہ'],
 ['rabbi_inni','رب انی لما انزلت۔ ','100','رب انی لما انزلت الی من خیر فقیر|rabbi inni lima anzalta'],
-['durood_pak','درود پاک۔ ','4,58,671','درود شریف|darood|durood|darud|darood shreef|darood pak|durood pak|darood shareef|darood sharif|durood sharif|durood shareef|durood shreef|darud sharif|dorood|dorood sharif|dorood pak|darood e pak|درود|drood|drood pak|drood shareef|drood sharif|durood e pak|durood-e-pak|durod|durod pak|durod sharif|durood e sharif|darood e sharif|درود شریف پاک'],
-['durood_tanjina','درود  تنجینا۔','3','درود تنجینا|درود تنجینا|durood tanjina|darood tanjeena'],
-['durood_taj','درود تاج=','22','durood taj|darood taj'],
+['durood_pak','درود پاک۔ ','4,58,671','درود شریف|darood|durood|darud|darood shreef|darood pak|durood pak|darood shareef|darood sharif|durood sharif|durood shareef|durood shreef|darud sharif|dorood|dorood sharif|dorood pak|darood e pak|درود|drood|drood pak|drood shareef|drood sharif|durood e pak|durood-e-pak|durod|durod pak|durod sharif|durood e sharif|darood e sharif|درود شریف پاک|درود ابراہیمی|درود ابراہیم|درود ابراھیمی|درود ابراھیم|درود ابراہیمیہ|darood ibrahimi|durood ibrahimi|darood e ibrahimi|durood e ibrahimi|darood ibraheemi|durood ibraheemi|darood ibrahim|durood ibrahim'],
+['durood_tanjina','درود  تنجینا۔','3','درود تنجینا|درود تنجینا|durood tanjina|darood tanjeena|darood tanjina|darod tanjina|darod tanjeena|durood tanjeena|darud tanjina|durud tanjina|drood tanjina|durood e tanjina'],
+['durood_taj','درود تاج=','22','durood taj|darood taj|darod taj|darud taj|durud taj|drood taj|dorood taj|durood e taj|darood e taj|durod taj'],
 ['para','پارہ= ','','پارے|para|paray|juz|جز'],
 ['quran','قران پاک۔','','قرآن پاک|قرآن مجید|quran pak|quran|ختم قرآن|khatam quran']
 ];
@@ -92,6 +92,28 @@ export function parseIntegerCount(raw:string):number{
   return Number(grouped.replaceAll(',',''));
 }
 // "تلبیہ7" / "100بار": a count written against the word is still a count.
+// "10٫000": the Arabic decimal sign is used as a thousands mark before three digits.
+// "1 Tasbeeh Ya Salaam", "3 تسبیح یا سلام", "ek tasbeeh": one tasbeeh is 100 (group rule).
+const TASBEEH=100;
+const tasbeehWord='(?:tasbeeh|tasbih|tasbeh|tasbee|tasbi|تسبیح|تسبیحات|تسبیحیں)';
+export function normalizeCountWords(s:string):string{
+  s=s.replace(/([0-9۰-۹٠-٩])[٫](?=[0-9۰-۹٠-٩]{3}(?![0-9۰-۹٠-٩]))/gu,'$1');
+  s=s.replace(new RegExp('(?<![\\p{L}\\d])(?:ek|aik|ik|one|ایک|اک)\\s+'+tasbeehWord+'(?![\\p{L}])','giu'),String(TASBEEH));
+  s=s.replace(new RegExp('(?<![\\p{L}\\d])([0-9۰-۹٠-٩]{1,3})\\s*'+tasbeehWord+'(?![\\p{L}])','giu'),(_m,n)=>String(Number(digits(n))*TASBEEH));
+  return s;
+}
+// Roman «Ya …» names of Allah, so "Ya Wali Ya Nasir 100" reads as «یا ولی یا نصیر».
+const ROMAN_NAMES:Record<string,string>={rahman:'رحمن',rehman:'رحمن',raheem:'رحیم',rahim:'رحیم',malik:'مالک',quddus:'قدوس',quddoos:'قدوس',salam:'سلام',salaam:'سلام',momin:'مومن',mumin:'مومن',muhaymin:'مہیمن',muhaimin:'مہیمن',aziz:'عزیز',azeez:'عزیز',jabbar:'جبار',mutakabbir:'متکبر',khaliq:'خالق',bari:'باری',musawwir:'مصور',ghaffar:'غفار',qahhar:'قہار',qahar:'قہار',wahhab:'وہاب',wahab:'وہاب',razzaq:'رزاق',razaq:'رزاق',fattah:'فتاح',fatah:'فتاح',alim:'علیم',aleem:'علیم',basit:'باسط',rafi:'رافع',muizz:'معز',sami:'سمیع',samee:'سمیع',samiu:'سمیع',basir:'بصیر',baseer:'بصیر',hakam:'حکم',adl:'عدل',latif:'لطیف',lateef:'لطیف',khabir:'خبیر',khabeer:'خبیر',halim:'حلیم',haleem:'حلیم',azim:'عظیم',azeem:'عظیم',ghafur:'غفور',ghafoor:'غفور',shakur:'شکور',shakoor:'شکور',ali:'علی',kabir:'کبیر',kabeer:'کبیر',hafiz:'حفیظ',hafeez:'حفیظ',muqit:'مقیت',muqeet:'مقیت',hasib:'حسیب',haseeb:'حسیب',jalil:'جلیل',jaleel:'جلیل',karim:'کریم',kareem:'کریم',raqib:'رقیب',raqeeb:'رقیب',mujib:'مجیب',mujeeb:'مجیب',wasi:'واسع',hakim:'حکیم',hakeem:'حکیم',wadud:'ودود',wadood:'ودود',majeed:'مجید',shahid:'شہید',shaheed:'شہید',haq:'حق',haqq:'حق',wakil:'وکیل',wakeel:'وکیل',qawi:'قوی',qawiyy:'قوی',qavi:'قوی',matin:'متین',mateen:'متین',wali:'ولی',hamid:'حمید',hameed:'حمید',muhyi:'محیی',muhyee:'محیی',mumit:'ممیت',mumeet:'ممیت',hayy:'حی',hayyu:'حی',hai:'حی',qayyum:'قیوم',qayyoom:'قیوم',qayum:'قیوم',wahid:'واحد',ahad:'احد',samad:'صمد',qadir:'قادر',qadeer:'قدیر',muqtadir:'مقتدر',awwal:'اول',akhir:'آخر',zahir:'ظاہر',batin:'باطن',barr:'بر',tawwab:'تواب',tawab:'تواب',afuw:'عفو',afu:'عفو',rauf:'رؤف',raoof:'رؤف',ghani:'غنی',mughni:'مغنی',nafi:'نافع',nur:'نور',noor:'نور',hadi:'ہادی',badi:'بدیع',baqi:'باقی',waris:'وارث',warith:'وارث',rashid:'رشید',rasheed:'رشید',sabur:'صبور',saboor:'صبور',nasir:'نصیر',naseer:'نصیر',allah:'اللہ',allaah:'اللہ',rabbi:'ربی',rab:'رب',mujeebu:'مجیب',kafi:'کافی',shafi:'شافی',shafee:'شافی'};
+export function romanYaNames(s:string):{urdu:string;roman:string}|null{
+  const m=/^\s*((?:ya\s+[a-z']{2,12}\s*){1,4}?)\s*[:=\-–—.,]*\s*([0-9][0-9,]*)\s*(?:bar|baar|times?|dafa)?\s*[.!]*\s*$/iu.exec(s)
+    ??/^\s*([0-9][0-9,]*)\s*(?:bar|baar|times?|dafa)?\s*[:=\-–—.,]*\s*((?:ya\s+[a-z']{2,12}\s*){1,4}?)\s*[.!]*\s*$/iu.exec(s);
+  if(!m)return null;
+  const [names,count]=/^[0-9]/u.test(m[1])?[m[2],m[1]]:[m[1],m[2]];
+  const parts=names.trim().split(/\s+/u);
+  const out:string[]=[];
+  for(let i=0;i<parts.length;i+=2){const u=ROMAN_NAMES[parts[i+1]?.toLowerCase().replace(/'/gu,'')];if(parts[i].toLowerCase()!=='ya'||!u)return null;out.push('یا '+u);}
+  return {urdu:out.join(' ')+' '+count,roman:names.trim().replace(/\s+/gu,' ')};
+}
 export function splitGluedCount(s:string):string{
   return s.replace(/(\p{L})(?=[0-9۰-۹٠-٩])/gu,'$1 ').replace(/([0-9۰-۹٠-٩])(?=[\u0600-\u06ff])(?=\p{L})/gu,'$1 ');
 }

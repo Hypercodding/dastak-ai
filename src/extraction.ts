@@ -1,6 +1,6 @@
 import {colloquialClean,colloquialVerdict} from './colloquial.ts';
 import {genericOnly} from './list-confirm.ts';
-import {entries, byId, resolveName, splitGluedCount, stripListNumbers, digits, parseIntegerCount, isSnapshot, MAX_COUNT, knownId, normalize, validNewZikr, PROTECTED_ZIKR, protectedExtraName, protectedTargetSupported, mentionsCatalog, PRAISE_IDS, type CustomZikr, type NewZikr, type Delta} from './catalog.ts';
+import {entries, byId, resolveName, splitGluedCount, stripListNumbers, normalizeCountWords, romanYaNames, digits, parseIntegerCount, isSnapshot, MAX_COUNT, knownId, normalize, validNewZikr, PROTECTED_ZIKR, protectedExtraName, protectedTargetSupported, mentionsCatalog, PRAISE_IDS, type CustomZikr, type NewZikr, type Delta} from './catalog.ts';
 // "یا سلام" is also an everyday exclamation ("wow!"): alone, it is chat, not a report of one recitation.
 const exclamation=(t:string)=>protectedExtraName(t)?.label==='یا سلام';
 import {spawn} from 'node:child_process';
@@ -273,7 +273,27 @@ export function structured(text:string, explicit=false,custom:CustomZikr[]=[]):E
   text=colloquialClean(text,custom);
   if(!text)return ignored;
   const result=structuredCore(text,explicit,custom);
-  return result??invocation(text,custom)??pairedItems(text,custom);
+  const roman=result?null:romanYaNames(text);
+  // A new line keeps the Roman words as its source, so it checks against what was written.
+  const romanResult=roman?invocation(roman.urdu,custom):null;
+  if(romanResult?.newItems)romanResult.newItems=romanResult.newItems.map(n=>({...n,sourceName:roman!.roman}));
+  return result??romanResult??invocation(text,custom)??namedDurood(text,custom)??pairedItems(text,custom);
+}
+// "درود ابراہیم 200", "درود ابراہیمی 200": a named durood with one count. A known
+// one maps to its line; an unlisted one becomes a new line under the words as written.
+function namedDurood(text:string,custom:CustomZikr[]):Extraction|null{
+  if(/\n/u.test(text.trim()))return null;
+  const n=normalizeSpokenNumbers(text).replace(/\s+/gu,' ').trim();
+  const L='[\u0620-\u064A\u066E-\u06D3\u06FA-\u06FF\p{M}]';
+  const m=new RegExp('^(درود (?:شریف |پاک )?'+L+'{2,14}(?: '+L+'{2,14})?)\\s*[۔:=\\-–—،,]*\\s*(\\d[\\d,،٬]*)\\s*(?:بار|مرتبہ|دفعہ)?\\s*[۔.!]*$','u').exec(n);
+  if(!m)return null;
+  const count=Number(m[2].replace(/[,،٬]/gu,''));
+  if(!safe(count))return null;
+  const label=m[1].trim();
+  const id=resolveName(label,custom);
+  if(id)return {intent:'add',updates:[{id,count}]};
+  const item={label,sourceName:label,count};
+  return validNewZikr(item)?{intent:'add',updates:[],newItems:[item]}:null;
 }
 // "یا ولی یا نصیر۔ 500", "یا سلام یا مومن 100": one to four «یا …» invocations of
 // Allah's names with one count. Known names map to their line; a new one becomes
@@ -434,7 +454,7 @@ export class OpenAIExtractor {
     throw Error('OpenAI request failed');
   }
   async extract(text:string,explicit=false,custom:CustomZikr[]=[]):Promise<Extraction>{
-    text=stripListNumbers(splitGluedCount(text));
+    text=stripListNumbers(splitGluedCount(normalizeCountWords(text)));
     if(!text.trim())return ignored;
     if(isSnapshot(text))return explicit?{intent:'clarify',updates:[],reason:'snapshot'}:{intent:'ignore',updates:[],reason:'snapshot'};
     {
