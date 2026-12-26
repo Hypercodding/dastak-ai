@@ -8,7 +8,7 @@ import type {Extraction} from './extraction.ts';
 import {contributionLines} from './member-reports.ts';
 
 export type PendingList={updates:Delta[];newItems:NewZikr[];skipped:string[];full?:boolean};
-export const LIST_MIN_LINES=3;
+export const LIST_MIN_LINES=2;
 export const LIST_MAX_LINES=220;
 export const LIST_CONFIRM_MINUTES=15;
 
@@ -20,7 +20,11 @@ export function listLines(text:string):string[]{
 // (An exact copy of the group totals is refused when the list is recorded.)
 export function isMemberList(text:string):boolean{
   const lines=listLines(text);
-  return lines.length>=LIST_MIN_LINES&&lines.length<=LIST_MAX_LINES&&!isChatExport(text);
+  if(lines.length<LIST_MIN_LINES||lines.length>LIST_MAX_LINES||isChatExport(text))return false;
+  // Two lines are a list only when each names something: "Surah rehman\nDarod taj".
+  // "درود پاک\n100" or "Zikar\n3200" is one reading split over two lines.
+  if(lines.length===2&&lines.some(l=>/^[\s0-9۰-۹٠-٩,،٬٫.]+$/u.test(l)||genericOnly(l)))return false;
+  return true;
 }
 export function looksLikeFullList(text:string){return isSnapshot(text);}
 // One line of the group's template: "درود پاک۔ 47,137", "1. سورۃ الفاتحہ=105",
@@ -128,6 +132,12 @@ export async function readList(text:string,extract:Extract,custom:CustomZikr[]=[
     if(t){updates.push(t);continue;}
     // A label with an empty count ("تلبیہ۔") read nothing.
     if(!/[0-9]/u.test(digits(line))&&/[=۔:]\s*$/u.test(line))continue;
+    // In a list, a known name with no count ("درود تاج") is one reading.
+    if(!/[0-9]/u.test(digits(line))){
+      const clean=line.replace(/[*_~•\-–—]/gu,' ').replace(/[\p{P}\p{S}]+/gu,' ').replace(/\s+/gu,' ').trim();
+      const id=clean&&!genericWord.test(clean)?resolveName(clean,custom):undefined;
+      if(id&&id!=='quran'&&id!=='para'){updates.push({id,count:1});continue;}
+    }
     let r:Extraction;
     try{r=await extract(line);}catch{skipped.push(line);continue;}
     if(r.intent==='add'&&(r.updates.length||r.newItems?.length)){updates.push(...r.updates);newItems.push(...(r.newItems||[]));}

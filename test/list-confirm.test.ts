@@ -23,7 +23,9 @@ test('v1.1.19 list: a generic zikr count is never guessed, a numbered Surah stil
   assert.equal(genericOnly('ذکر 10000'),true);
   assert.equal(genericOnly('سورہ 2 3 بار'),false);
   assert.equal((await ai.extract('ذکر 10000',false,[])).intent,'clarify');
-  assert.equal(isMemberList('درود پاک 100\nآیت الکرسی 7'),false,'two lines still add straight away');
+  // v1.1.31: two named lines are a list, which is added straight away (no confirmation since v1.1.23).
+  assert.equal(isMemberList('درود پاک 100\nآیت الکرسی 7'),true);
+  assert.equal(isMemberList('درود پاک\n100'),false,'a name and its count on two lines are one reading');
 });
 test('v1.1.19 list: one-word answers only',()=>{
   for(const w of ['ہاں','جی','yes','Ok','جی ہاں!','ٹھیک ہے'])assert.equal(listAnswer(w),'yes',w);

@@ -83,7 +83,8 @@ test('Arabic-keyboard letters, sun-letter spellings and common aliases match dir
   const zikr:[string,string][]=[['کلمہ طیبہ 1000','kalima_1'],['kalma tayyaba 1000','kalima_1'],['لا حول ولا قوۃ الا باللہ 1000','hawqala'],['Ayat al kursi 1000','ayat_kursi'],['Aayat ul kursi 1000','ayat_kursi'],['Darood sharif 1000','durood_pak'],['durood shareef 1000','durood_pak'],['dorood 1000','durood_pak']];
   for(const [t,id] of zikr)assert.deepEqual(ups(t),[{id,count:1000}],t);
   // Pending decisions for the group: not merged automatically.
-  for(const t of ['درود ابراہیمی 100','الحمد شریف 100','تسبیح فاطمہ 1'])assert.equal(structured(t),null,t);
+  for(const t of ['الحمد شریف 100','تسبیح فاطمہ 1'])assert.equal(structured(t),null,t);
+  assert.deepEqual(structured('درود ابراہیمی 100')?.updates,[{id:'durood_pak',count:100}],'group rule (v1.1.31): Durood Ibrahimi is Durood Pak');
 });
 
 test('Name only: a known Surah = 1, a zikr asks for its count, praise alone is chat',()=>{

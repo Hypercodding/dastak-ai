@@ -237,12 +237,17 @@ async function processMessage(sock:WASocket,m:WAMessage,type:string,receivedAt:n
     // «ہاں» / «نہیں» answers the member's own waiting list (if any).
     const answer=cmd.explicit?null:listAnswer(cmd.text);
     // "ذکر 3200" means this week's zikr, once an admin has set it with /zikr.
+    // "ٹوٹل۔ 4,40,144" is the member's running total, not what they read now (group rule: ask).
+    if(!cmd.explicit&&/(?:^|[\s\n])(?:ٹوٹل|ٹوٹل|total|کل تعداد|ٹوٹل۔)(?=[\s۔:=\-]|$)/iu.test(cmd.text)&&/[0-9۰-۹٠-٩]/u.test(cmd.text))
+      return {type:'reply',text:'یہ آپ کی کل (ٹوٹل) تعداد لگتی ہے، اس لیے شامل نہیں کی گئی۔ براہ کرم صرف وہ تعداد بھیجیں جو آپ نے ابھی پڑھی ہے، مثلاً: استغفار 8500'};
     // A forwarded report's sender name is not a reading.
     if(!cmd.explicit)cmd.text=stripSender(cmd.text,custom);
     const weekly=current.weekly_period===current.period?current.weekly_zikr:null;
     if(!weekly&&weeklyGeneric(cmd.text))return {type:'reply',text:'کون سا ذکر؟ اس ہفتے کا ذکر ابھی مقرر نہیں ہوا۔ ذکر کا نام لکھ کر بھیجیں (مثلاً: یا سلام 3200)، یا ایڈمن /zikr یا سلام لکھ کر مقرر کریں۔'};
     cmd.text=applyWeekly(cmd.text,weekly);
     const named=cmd.explicit?null:nameOnly(cmd.text,custom,weekly);
+    // Long recitations named alone ("درود تاج") are one reading; others ask how many.
+    if(named&&'id' in named&&named.id&&['durood_taj','durood_tanjina','dua_jamila'].includes(named.id))return {type:'add',updates:[{id:named.id,count:1}]};
     if(named)return {type:'voice_pending',candidate:named,text:true};
     if(answer)return {type:'list_answer',answer};
     if(isMemberList(cmd.text)){
