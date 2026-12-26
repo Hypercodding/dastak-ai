@@ -27,7 +27,11 @@ const actorHash=(id:string)=>createHmac('sha256',secret).update(id).digest('hex'
 function safeLog(message:string){console.log(new Date().toISOString(),message);}
 function safeError(e:unknown){
   const code=e instanceof Error?/^OpenAI HTTP (\d{3})$/.exec(e.message)?.[1]:undefined;
-  return code?' (OpenAI HTTP '+code+')':'';
+  if(code)return ' (OpenAI HTTP '+code+')';
+  // Only the kind of failure is logged, never message text (it can hold member content).
+  const known=['Incomplete extraction','OpenAI request failed','fetch failed','Too many new zikr items','Invalid delta','Count limit exceeded','Invalid new zikr'];
+  if(e instanceof Error&&known.includes(e.message))return ' ('+e.message+')';
+  return e instanceof Error?' ('+e.name+')':'';
 }
 const pause=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 function transient(e:unknown){

@@ -148,7 +148,8 @@ test('M6: plain chat is ignored without an AI call; reports still reach the AI',
     const ai=new OpenAIExtractor('fake');
     for(const t of ['JazakAllah sister 🌹','آمین ثم آمین','ان شاء اللہ سب ٹھیک ہو جائے گا','Good morning everyone','سو','11'])assert.equal((await ai.extract(t)).intent,'ignore',t);
     assert.equal(calls,0);
-    await ai.extract('یا لطیف سو بار');assert.equal(calls,1,'an unlisted zikr with a count still goes to the AI');
+    assert.deepEqual((await ai.extract('یا لطیف سو بار')).newItems?.map(n=>[n.label,n.count]),[['یا لطیف',100]]);assert.equal(calls,0,'a «یا …» invocation is read locally (v1.1.28)');
+    await ai.extract('رضیت باللہ ربا سو بار');assert.equal(calls,1,'another unlisted zikr with a count still goes to the AI');
   }finally{globalThis.fetch=old;}
 });
 

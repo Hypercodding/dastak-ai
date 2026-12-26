@@ -41,3 +41,14 @@ test('v1.1.25: a member\'s own list numbers (1. 2.) are not counts or Surah numb
   const l=await readList('1. سورة الزخرف=1\n2. سورة الدخان=1\n3. سورة الجاثیہ=1',x=>ai.extract(x,false,[]),[]);
   assert.deepEqual(l.updates.map(u=>u.id),['surah_043','surah_044','surah_045']);assert.equal(l.skipped.length,0);
 });
+test('v1.1.28: «یا …» invocations are read without the AI',async()=>{
+  const ni=async(t:string)=>(await ai.extract(t,false,[])).newItems?.map(n=>[n.label,n.count]);
+  assert.deepEqual(await ni('یا ولی یا نصیر۔ 500'),[['یا ولی یا نصیر',500]]);
+  assert.deepEqual(await ni('یا سلام یا مومن۔ 100'),[['یا سلام یا مومن',100]]);
+  assert.deepEqual(await ni('500 یا ولی یا نصیر'),[['یا ولی یا نصیر',500]]);
+  assert.deepEqual(await ni('یا قوی 100 بار'),[['یا قوی',100]]);
+  assert.deepEqual(await add('یاحی یا قیوم 50'),[{id:'hayy_qayyum',count:50}],'a known compound stays on its line');
+  for(const t of ['یار 100','یا 100','آج یا ولی 100'])assert.notEqual((await ai.extract(t,false,[])).intent,'add',t);
+  const l=await readList('درود پاک۔ 100\nیا ولی یا نصیر۔ 500\nیا سلام یا مومن۔ 100',x=>ai.extract(x,false,[]),[]);
+  assert.equal(l.skipped.length,0);assert.equal(l.newItems.length,2);
+});
