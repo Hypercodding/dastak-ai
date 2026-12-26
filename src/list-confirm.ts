@@ -3,7 +3,7 @@ import type {VoiceCandidate} from './voice.ts';
 // never added straight away. The bot shows what it understood, line by line,
 // and adds it only after the same member answers «ہاں». Lines it could not
 // understand are named in the question and are never added.
-import {byId,entries,isSnapshot,isChatExport,normalize,digits,resolveName,parseIntegerCount,MAX_COUNT,type CustomZikr,type Delta,type NewZikr} from './catalog.ts';
+import {byId,entries,isSnapshot,isChatExport,normalize,digits,resolveName,parseIntegerCount,MAX_COUNT,PRAISE_IDS,type CustomZikr,type Delta,type NewZikr} from './catalog.ts';
 import type {Extraction} from './extraction.ts';
 import {contributionLines} from './member-reports.ts';
 
@@ -23,7 +23,10 @@ export function isMemberList(text:string):boolean{
   if(lines.length<LIST_MIN_LINES||lines.length>LIST_MAX_LINES||isChatExport(text))return false;
   // Two lines are a list only when each names something: "Surah rehman\nDarod taj".
   // "درود پاک\n100" or "Zikar\n3200" is one reading split over two lines.
-  if(lines.length===2&&lines.some(l=>/^[\s0-9۰-۹٠-٩,،٬٫.]+$/u.test(l)||genericOnly(l)))return false;
+  // A bare number on the line after a name is that name's count, not a list line.
+  const bare=(l:string)=>/^[\s0-9۰-۹٠-٩,،٬٫.]+$/u.test(l);
+  if(lines.length===2&&(lines.some(l=>genericOnly(l))||(lines.some(bare)&&!lines.every(l=>bare(l)||/[0-9۰-۹٠-٩]/u.test(l)))))return false;
+  if(lines.length===2&&lines.every(bare))return false;
   return true;
 }
 export function looksLikeFullList(text:string){return isSnapshot(text);}
@@ -68,7 +71,8 @@ export function nameOnly(text:string,custom:CustomZikr[],weekly:string|null|unde
   }
   const id=resolveName(clean,custom);
   // A Surah named alone already counts as one reading; Quran and para stay as they are.
-  return id&&!id.startsWith('surah_')&&id!=='quran'&&id!=='para'?{id}:null;
+  // «سبحان اللہ», «الحمدللہ», «بسم اللہ», «انا للہ…» alone are chat (praise, condolence), not a report.
+  return id&&!id.startsWith('surah_')&&id!=='quran'&&id!=='para'&&!PRAISE_IDS.has(id)?{id}:null;
 }
 // A forwarded report often carries the member's name: "ذاکرہ خاتون\nدرود پاک 100",
 // "Ami: Durood 500", "از طرف فاطمہ". A line or prefix with no count that names no

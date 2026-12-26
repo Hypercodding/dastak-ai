@@ -37,7 +37,7 @@ export type InboxInput={id:string;payload:string;delivery:'notify'|'append';rece
 export type InboxRow={seq:string;message_id:string;payload:string;delivery:'notify'|'append';received_at:Date};
 export type Quote={id:string;participant:string;text:string};
 export type Incoming={quote?:Quote;id:string; actor:string; group:string; admin:boolean; action:Action; boundaryAt?:number; actorAliases?:string[]; actorLabel?:string; memberReport?:MemberReportOptions};
-type State={started_at:Date;group_id:string; period:number; seeded:boolean; counts:Counts; custom_items:CustomZikr[]; reset_token:string|null; reset_actor:string|null; reset_expires:Date|null; reset_period:number|null; reset_version:number|null; revision:number; weekly_zikr?:string|null; weekly_period?:number|null; quiet?:boolean; auto_total?:AutoSpec|null; auto_anchor?:Date|null; auto_last?:Date|null; auto_revision?:number|null};
+export type State={started_at:Date;group_id:string; period:number; seeded:boolean; counts:Counts; custom_items:CustomZikr[]; reset_token:string|null; reset_actor:string|null; reset_expires:Date|null; reset_period:number|null; reset_version:number|null; revision:number; weekly_zikr?:string|null; weekly_period?:number|null; quiet?:boolean; auto_total?:AutoSpec|null; auto_anchor?:Date|null; auto_last?:Date|null; auto_revision?:number|null};
 export const schema=`
 CREATE TABLE IF NOT EXISTS dastak_state (
  group_id text PRIMARY KEY, period integer NOT NULL DEFAULT 1, seeded boolean NOT NULL DEFAULT false,
