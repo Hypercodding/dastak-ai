@@ -17,3 +17,11 @@ test('Real forwards 26 Dec: every one is now read without the AI',async()=>{
   assert.equal(await read('سورہ الکہف\nسورہ مزمل\nسورہ فاتحہ 11\nدرود تاج\nدرود تنجینا'),'durood_taj:1,durood_tanjina:1,surah_001:11,surah_018:1,surah_073:1');
   assert.equal(await read('Ya Wali Ya Nasir 100'),'new[یا ولی یا نصیر]:100');
 });
+test('Real message 26 Dec 10:02 PM: «سورہ نباء سے سورہ والناس تک» and recited «و…» Surah names',async()=>{
+  const ids=async(t:string)=>(await ai.extract(t,false,[])).updates.map(u=>u.id+':'+u.count);
+  const range=await ids('سورہ نباء سے سورہ والناس تک۔');
+  assert.equal(range.length,37);assert.equal(range[0],'surah_078:1');assert.equal(range[36],'surah_114:1');
+  assert.deepEqual(await ids('سورہ والعصر 3'),['surah_103:3']);
+  for(const [t,id] of [['سورہ والضحی','surah_093'],['سورہ والتین','surah_095'],['سورہ والشمس','surah_091'],['سورہ والفجر','surah_089'],['سورہ والطور','surah_052']])assert.deepEqual(await ids(t),[id+':1'],t);
+  assert.deepEqual(await ids('سورہ واقعہ'),['surah_056:1'],'«واقعہ» is not «و» + «اقعہ»');
+});

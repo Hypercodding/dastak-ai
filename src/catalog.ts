@@ -161,7 +161,11 @@ export function protectedTargetSupported(id:string,custom:CustomZikr[],source:st
 // "النباء" with a final hamza is a common spelling of "النبا": retry without it.
 export function resolveName(s:string,custom:CustomZikr[]=[]):string|undefined {
   const found=resolveNameCore(s,custom);
-  if(found||!/ء[\s\u0640]*$/u.test(s))return found;
+  if(found)return found;
+  // "والناس", "والضحیٰ", "والعصر": Surah names as recited, with «و» before «ال».
+  const noWa=s.replace(/(^|\s)و(?=ال)/gu,'$1');
+  if(noWa!==s){const r=resolveNameCore(noWa,custom);if(r)return r;}
+  if(!/ء[\s\u0640]*$/u.test(s))return undefined;
   return resolveNameCore(s.replace(/ء[\s\u0640]*$/u,''),custom);
 }
 function resolveNameCore(s:string,custom:CustomZikr[]=[]):string|undefined {
