@@ -109,6 +109,13 @@ const groupedIds=new Set(entries.filter(e=>e.grouped).map(e=>e.id));
 function shownCount(id:string,n:number|null|undefined){return n===null||n===undefined?'':groupedIds.has(id)?n.toLocaleString('en-IN'):String(n);}
 function itemLabel(id:string,custom:CustomZikr[]){return byId.get(id)?.prefix.replace(/[=۔]+\s*$/u,'').trim()||custom.find(z=>z.id===id)?.label||id;}
 // One short line per changed item instead of the whole 143-line list.
+// The week's zikr and its total, sent as its own message after every full total.
+export function weeklyTotalText(s:State,custom:CustomZikr[]):string|null{
+  if(!s.weekly_zikr||s.weekly_period!==s.period)return null;
+  const id=resolveName(s.weekly_zikr,custom);
+  const count=id?((s.counts as Record<string,number>)[id]??0):0;
+  return '📿 *اس ہفتے کا ذکر*\n'+(id?itemLabel(id,custom):s.weekly_zikr)+': *'+(id?shownCount(id,count):'0')+'*';
+}
 export function receiptText(title:string,before:Counts,after:Counts,custom:CustomZikr[]):string{
   const ids=Object.keys(after).filter(id=>after[id]!==before[id]);
   const delta=(id:string)=>(after[id]??0)-(before[id]??0);
@@ -140,6 +147,8 @@ export class Store{
       await c.query('UPDATE dastak_state SET auto_last=$2,auto_revision=revision WHERE group_id=$1',[group,now]);
       if(s.auto_revision!==null&&s.auto_revision!==undefined&&s.auto_revision===s.revision)return false;
       await c.query('INSERT INTO dastak_outbox(group_id,message_id,body) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[group,'auto:'+now.toISOString(),render(s.counts,s.custom_items||[])]);
+      const weeklyText=weeklyTotalText(s,s.custom_items||[]);
+      if(weeklyText)await c.query('INSERT INTO dastak_outbox(group_id,message_id,body) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[group,'auto:'+now.toISOString()+':weekly',weeklyText]);
       return true;
     });
   }
@@ -174,7 +183,7 @@ export class Store{
       const s=(await c.query<State>('SELECT * FROM dastak_state WHERE group_id=$1 FOR UPDATE',[m.group])).rows[0];
       const inserted=await c.query('INSERT INTO dastak_events(group_id,message_id,actor,period,kind,actor_aliases,actor_label) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING RETURNING message_id',[m.group,m.id,m.actor,s.period,m.action.type,JSON.stringify(m.actorAliases||[]),m.actorLabel||null]);
       if(!inserted.rowCount)return;
-      let reply:string|null=null;
+      let reply:string|null=null,weeklyTotalFor:string|null=null;
       let changes:Record<string,{before:number|null;after:number|null}>|null=null;
       const a=m.action;
       let custom=s.custom_items||[];
@@ -387,6 +396,7 @@ export class Store{
         // The full list is long; one copy every 2 minutes is enough for members.
         const recent=m.admin?0:(await c.query("SELECT 1 FROM dastak_events WHERE group_id=$1 AND kind='total' AND message_id<>$2 AND created_at>now()-interval '2 minutes' LIMIT 1",[m.group,m.id])).rowCount;
         reply=recent?'مکمل فہرست ابھی اوپر بھیجی گئی ہے۔ دو منٹ بعد دوبارہ /total بھیجیں۔':render(s.counts,custom);
+        if(!recent)weeklyTotalFor=weeklyTotalText(s,custom);
       }
       else if(a.type==='last'){
         const archived=(await c.query('SELECT counts,custom_items,ended_at FROM dastak_archive WHERE group_id=$1 ORDER BY period DESC LIMIT 1',[m.group])).rows[0];
@@ -486,6 +496,8 @@ export class Store{
       if(changes)await c.query('UPDATE dastak_events SET changes=$3 WHERE group_id=$1 AND message_id=$2',[m.group,m.id,JSON.stringify(changes)]);
       // The answer quotes the member's own message, so each person sees which reply is theirs.
       if(reply!==null)await c.query('INSERT INTO dastak_outbox(group_id,message_id,body,quote_id,quote_participant,quote_text) VALUES($1,$2,$3,$4,$5,$6)',[m.group,m.id,reply,m.quote?.id??null,m.quote?.participant??null,m.quote?m.quote.text.slice(0,200):null]);
+      // After the full total, the week's zikr follows as its own message.
+      if(a.type==='total'&&weeklyTotalFor!==null)await c.query('INSERT INTO dastak_outbox(group_id,message_id,body) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[m.group,m.id+':weekly',weeklyTotalFor]);
     });
   }
   async pending(group:string){return (await this.pool.query('SELECT seq,message_id,body,recipient_actor,attempts,quote_id,quote_participant,quote_text FROM dastak_outbox WHERE group_id=$1 AND delivered_at IS NULL AND discarded_at IS NULL ORDER BY (recipient_actor IS NOT NULL),seq LIMIT 1',[group])).rows[0] as {seq:string;message_id:string;body:string;recipient_actor:string|null;attempts:number;quote_id:string|null;quote_participant:string|null;quote_text:string|null}|undefined;}
