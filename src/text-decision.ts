@@ -64,6 +64,8 @@ export async function decideText(c:TextContext):Promise<Action|null>{
     try{
       const extraction=await ai.extract(cmd.text,cmd.explicit,custom);
       safeLog('Extraction: '+extraction.intent+'; matched='+extraction.updates.length+'; new='+String(extraction.newItems?.length||0)+'.');
+      // A message that names a Surah is never chat: ask rather than drop it silently.
+      if(extraction.intent==='ignore'&&/(?:^|[\s\n])(?:سورہ|سورۃ|سورة|سورت|surah|surat|sura)(?=[\s\n]|$)/iu.test(cmd.text)){debugUnread('surah ignored',cmd.text);return {type:'reply',text:clarifyText.default};}
       if(extraction.intent==='ignore'){debugUnread(/[0-9۰-۹٠-٩]/u.test(cmd.text)?'ignored with a number':'ignored',cmd.text);return extraction.reason==='snapshot'?{type:'reply',text:clarifyText.snapshot}:null;}
       if(extraction.intent==='clarify'){debugUnread('message',cmd.text);return {type:'reply',text:clarifyText[extraction.reason||'default']||clarifyText.default};}
       return {type:'add',updates:extraction.updates,newItems:extraction.newItems};
