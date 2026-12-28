@@ -3,11 +3,11 @@ import type {VoiceCandidate} from './voice.ts';
 // never added straight away. The bot shows what it understood, line by line,
 // and adds it only after the same member answers «ہاں». Lines it could not
 // understand are named in the question and are never added.
-import {byId,entries,isSnapshot,isChatExport,normalize,digits,resolveName,parseIntegerCount,MAX_COUNT,PRAISE_IDS,type CustomZikr,type Delta,type NewZikr} from './catalog.ts';
+import {byId,entries,isSnapshot,isChatExport,normalize,digits,resolveName,parseIntegerCount,MAX_COUNT,PRAISE_IDS,cleanTemplateNames,type CustomZikr,type Delta,type NewZikr} from './catalog.ts';
 import type {Extraction} from './extraction.ts';
 import {contributionLines} from './member-reports.ts';
 
-export type PendingList={updates:Delta[];newItems:NewZikr[];skipped:string[];full?:boolean};
+export type PendingList={updates:Delta[];newItems:NewZikr[];skipped:string[];full?:boolean;dropped?:string[]};
 export const LIST_MIN_LINES=2;
 export const LIST_MAX_LINES=220;
 export const LIST_CONFIRM_MINUTES=15;
@@ -132,33 +132,40 @@ type Extract=(line:string)=>Promise<Extraction>;
 // Lines with no number that read as chat (a name heading, a greeting) are
 // skipped quietly; a line that looked like a report but was unclear is named.
 export async function readList(text:string,extract:Extract,custom:CustomZikr[]=[]):Promise<PendingList>{
-  const updates:Delta[]=[],newItems:NewZikr[]=[],skipped:string[]=[];
-  for(const line of listLines(text)){
+  const updates:Delta[]=[],newItems:NewZikr[]=[],skipped:string[]=[],dropped:string[]=[];
+  // «تلبیہ۔» is a blank line only in a copy of the group's template (its other lines use
+  // «=»). In a member's own list «سورہ الحجر۔» is a name with a full stop: one reading.
+  const template=looksLikeFullList(text)||listLines(text).filter(l=>/=\s*[0-9۰-۹٠-٩,،٬]*\s*$/u.test(l)).length>=2;
+  for(const raw of listLines(cleanTemplateNames(text))){
+    const stop=/۔\s*$/u.test(raw)&&!/[0-9]/u.test(digits(raw));
+    const line=stop&&!(template&&!surahWord.test(raw))?raw.replace(/[۔\s]+$/u,''):raw;
     if(genericOnly(line)){skipped.push(line);continue;}
     const t=templateLine(line,custom);
-    if(t==='blank')continue;
+    if(t==='blank'){dropped.push(line);continue;}
     if(t==='unclear'){skipped.push(line);continue;}
     if(t){updates.push(t);continue;}
     // A label with an empty count ("تلبیہ۔") read nothing.
-    if(!/[0-9]/u.test(digits(line))&&/[=۔:]\s*$/u.test(line))continue;
+    if(!/[0-9]/u.test(digits(line))&&/[=۔:]\s*$/u.test(line)){dropped.push(line);continue;}
     // In a list, a known name with no count ("درود تاج") is one reading.
     if(!/[0-9]/u.test(digits(line))){
       const clean=line.replace(/[*_~•\-–—]/gu,' ').replace(/[\p{P}\p{S}]+/gu,' ').replace(/\s+/gu,' ').trim();
       const id=clean&&!genericWord.test(clean)?resolveName(clean,custom):undefined;
       // «بسم اللہ الرحمن الرحیم», «الحمدللہ» with no count open or close a report: not a reading.
-      if(id&&PRAISE_IDS.has(id))continue;
+      if(id&&PRAISE_IDS.has(id)){dropped.push(line);continue;}
       if(id&&id!=='quran'&&id!=='para'){updates.push({id,count:1});continue;}
     }
     let r:Extraction;
     try{r=await extract(line);}catch{skipped.push(line);continue;}
     if(r.intent==='add'&&(r.updates.length||r.newItems?.length)){updates.push(...r.updates);newItems.push(...(r.newItems||[]));}
-    else if(r.intent==='clarify'||/[0-9]/u.test(digits(line)))skipped.push(line);
+    // A line that names a Surah is never chat: tell the member rather than lose it.
+    else if(r.intent==='clarify'||/[0-9]/u.test(digits(line))||surahWord.test(line))skipped.push(line);
+    else dropped.push(line);
   }
   const merged=new Map<string,number>();
   for(const u of updates)merged.set(u.id,(merged.get(u.id)||0)+u.count);
   const items=new Map<string,NewZikr>();
   for(const n of newItems){const k=normalize(n.label);const o=items.get(k);items.set(k,o?{...o,count:o.count+n.count}:n);}
-  return {updates:[...merged].map(([id,count])=>({id,count})),newItems:[...items.values()],skipped,...(looksLikeFullList(text)?{full:true}:{})};
+  return {updates:[...merged].map(([id,count])=>({id,count})),newItems:[...items.values()],skipped,...(dropped.length?{dropped}:{}),...(looksLikeFullList(text)?{full:true}:{})};
 }
 export function hasItems(p:PendingList){return p.updates.length>0||p.newItems.length>0;}
 const cut=(s:string)=>s.length>60?s.slice(0,57)+'…':s;

@@ -48,13 +48,10 @@ export async function decideText(c:TextContext):Promise<Action|null>{
     if(isMemberList(cmd.text)){
       try{
         const list=await readList(cmd.text,line=>ai.extract(line,cmd.explicit,custom),custom);
-        safeLog('List read: matched='+list.updates.length+'; new='+list.newItems.length+'; skipped='+list.skipped.length+'.');
+        safeLog('List read: matched='+list.updates.length+'; new='+list.newItems.length+'; skipped='+list.skipped.length+'; not counted='+(list.dropped?.length||0)+'.');
         if(!hasItems(list)){for(const l of list.skipped)debugUnread('list line',l);return list.skipped.length?{type:'reply',text:clarifyText.default}:null;}
         // A copy of the group's own totals would double them: refuse it.
-        for(const l of cmd.text.split(/\r?\n/u))if(l.trim()&&!/[0-9۰-۹٠-٩]/u.test(l)){
-          const id=resolveName(l.replace(/[\p{P}\p{S}]+/gu,' ').replace(/\s+/gu,' ').trim(),custom);
-          if(id&&PRAISE_IDS.has(id))debugUnread('heading line skipped',l);
-        }
+        for(const l of list.dropped||[])debugUnread('list line not counted',l);
         const totalCopy=isTotalCopy(list,current.counts as Record<string,number>);
         if(totalCopy)debugUnread('list refused as a copy of the total',cmd.text);
         if(totalCopy)

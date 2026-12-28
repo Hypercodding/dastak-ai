@@ -115,8 +115,10 @@ export function firstKalimas(s:string):string{
     return n?KALIMA_NAMES.slice(1,n+1).map(k=>k+' '+c).join('\n'):l;
   }).join('\n');
 }
+// The group's template writes Surah 17 as «بنی اسرئیل1 (الاسراء)»: that 1 is not a count.
+export function cleanTemplateNames(s:string):string{return s.replace(/اسرا?ئیل\s*1\s*\(\s*الاسراء?\s*\)/gu,'اسرائیل');}
 export function normalizeCountWords(s:string):string{
-  s=firstKalimas(s);
+  s=firstKalimas(cleanTemplateNames(s));
   s=kalimaNumbered(s);
   s=s.replace(/([0-9۰-۹٠-٩])[٫](?=[0-9۰-۹٠-٩]{3}(?![0-9۰-۹٠-٩]))/gu,'$1');
   s=s.replace(new RegExp('(?<![\\p{L}\\d])(?:ek|aik|ik|one|ایک|اک)\\s+'+tasbeehWord+'(?![\\p{L}])','giu'),String(TASBEEH));
