@@ -4,7 +4,7 @@ import type {Delta,NewZikr,CustomZikr} from './catalog.ts';
 import type {Action,State} from './db.ts';
 import type {OpenAIExtractor} from './extraction.ts';
 import {countOnly} from './voice.ts';
-import {normalizeCountWords} from './catalog.ts';
+import {normalizeCountWords,resolveName,PRAISE_IDS} from './catalog.ts';
 import {isMemberList,readList,hasItems,listAnswer,applyWeekly,weeklyGeneric,nameOnly,stripSender} from './list-confirm.ts';
 export const clarifyText:Record<string,string>={
   default:'اندراج نہیں ہوا۔ براہ کرم ذکر یا سورۃ کا نام اور تعداد واضح لکھیں۔ مثال: درود پاک 100',
@@ -29,6 +29,11 @@ export async function decideText(c:TextContext):Promise<Action|null>{
     const weekly=current.weekly_period===current.period?current.weekly_zikr:null;
     if(!weekly&&weeklyGeneric(cmd.text))return {type:'reply',text:'کون سا ذکر؟ اس ہفتے کا ذکر ابھی مقرر نہیں ہوا۔ ذکر کا نام لکھ کر بھیجیں (مثلاً: یا سلام 3200)، یا ایڈمن /zikr یا سلام لکھ کر مقرر کریں۔'};
     cmd.text=applyWeekly(cmd.text,weekly);
+    // Praise or «بسم اللہ» on its own, with no count, is chat: no reply, no AI.
+    if(!cmd.explicit&&!/[0-9۰-۹٠-٩]/u.test(cmd.text)){
+      const id=resolveName(cmd.text.replace(/[\p{P}\p{S}]+/gu,' ').replace(/\s+/gu,' ').trim(),custom);
+      if(id&&PRAISE_IDS.has(id))return null;
+    }
     const named=cmd.explicit?null:nameOnly(cmd.text,custom,weekly);
     // A durood named alone ("درود پاک", "درود تاج") is one reading (group rule); others ask how many.
     if(named&&'id' in named&&named.id&&['durood_pak','durood_taj','durood_tanjina','dua_jamila'].includes(named.id))return {type:'add',updates:[{id:named.id,count:1}]};

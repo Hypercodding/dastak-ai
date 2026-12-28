@@ -41,3 +41,11 @@ test('Sweep: forwarded report shapes',async()=>{
   assert.equal(await d('Fatima: durood 100'),'durood_pak:100');
   assert.equal(await d('Astaghfirullah 500'),'new[استغفار]:500','merged into the existing line when saved');
 });
+test('28 Dec 11:09: «بسم اللہ الرحمان الرحیم۔ ۱۱۱» in every spelling; as a heading it is not a reading',async()=>{
+  for(const t of ['بسم اللہ الرحمان الرحیم۔ ۱۱۱','بسم اللہ الرحمن الرحیم=111','بسم اللہ الرحمٰن الرحیم 111','بسم الله الرحمن الرحيم 111','بسم اللہ شریف 111','Bismillah hir rahman nir raheem 111','bismillah 111'])assert.equal(await d(t),'bismillah:111',t);
+  assert.equal(await d('بسم اللہ الرحمن الرحیم\nدرود پاک 100'),'durood_pak:100');
+  assert.equal(await d('بسم اللہ الرحمان الرحیم\nسورہ یس\nسورہ ملک'),'surah_036:1,surah_067:1');
+  assert.equal(await d('بسم اللہ الرحمن الرحیم 100\nدرود پاک 100'),'bismillah:100,durood_pak:100');
+  assert.equal(await d('بسم اللہ الرحمان الرحیم'),'silent');
+  assert.equal(await d('بسم اللہ سورہ رحمان 2'),'surah_055:2');
+});
