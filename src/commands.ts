@@ -18,6 +18,7 @@ export const help=`دستک اسسٹنٹ
 /zikr — اس ہفتے کا ذکر دیکھیں
 /timer 9pm — کل تعداد روزانہ اس وقت خود بھیجیں (یا /timer 6h، /timer 9am,9pm)
 /timer off — خودکار کل تعداد بند
+/remove یا محیی — ممبران کی بنائی ہوئی کوئی لائن فہرست سے ہٹائیں (کئی نام: ہر نام نئی لائن یا کوما سے)
 /replies on یا off — ہر اندراج پر جواب آن/بند
 /members — موجودہ ہفتے کی ممبر وار رپورٹ (نجی چیٹ)
 /members last — گزشتہ نشست کی ممبر وار رپورٹ (نجی چیٹ)
@@ -54,6 +55,11 @@ export function command(text:string,quotedText?:string,quotedId?:string,custom:C
       if(['clear','off','ختم','ہٹائیں'].includes(arg.toLowerCase()))return {type:'weekly_set',label:''};
       const label=arg.replace(/\s+/gu,' ').trim(),bad=weeklyLabelError(label);
       return bad?message(bad):{type:'weekly_set',label};
+    }
+    case 'remove':
+    case 'delete':{
+      const names=arg.split(/\s*(?:\n|,|،)\s*/u).map(x=>x.trim()).filter(Boolean);
+      return names.length?{type:'remove_line',names}:message('مثال: /remove یا محیی');
     }
     case 'timer':{
       if(!arg)return {type:'timer_show'};

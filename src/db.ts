@@ -2,7 +2,7 @@ import {confusableVerse,verseClarification} from './devotional.ts';
 import pg from 'pg';
 import type {PoolClient} from 'pg';
 import {randomBytes} from 'node:crypto';
-import {render, zeroCounts, applyDeltas, byId, entries, knownId, mergeNewZikr, resolveName, MAX_COUNT, type Counts, type Delta, type CustomZikr, type NewZikr}  from './catalog.ts';
+import {render, zeroCounts, applyDeltas, byId, entries, knownId, mergeNewZikr, resolveName, romanYaNames, MAX_COUNT, type Counts, type Delta, type CustomZikr, type NewZikr}  from './catalog.ts';
 import {autoDue,describeAutoSpec,type AutoSpec} from './auto-total.ts';
 import {applyVoiceCount,candidateLabel,type VoiceCandidate} from './voice.ts';
 import {deltasToContribution,oldContribution,replaceContribution,type Contribution} from './edits.ts';
@@ -17,6 +17,7 @@ export type Action =
   | {type:'list_pending';list:PendingList}
   | {type:'weekly_set';label:string}
   | {type:'weekly_show'}
+  | {type:'remove_line';names:string[]}
   | {type:'timer_set';spec:AutoSpec|null}
   | {type:'timer_show'}
   | {type:'replies';on:boolean}
@@ -187,7 +188,7 @@ export class Store{
       let changes:Record<string,{before:number|null;after:number|null}>|null=null;
       const a=m.action;
       let custom=s.custom_items||[];
-      const requireAdmin=['timer_set','replies','weekly_set','template','seed','set','check','undo','reset_request','reset_confirm','members'].includes(a.type);
+      const requireAdmin=['remove_line','timer_set','replies','weekly_set','template','seed','set','check','undo','reset_request','reset_confirm','members'].includes(a.type);
       const boundary=new Date(Math.min(m.boundaryAt??Date.now(),Date.now()));
       const actors=[...new Set([m.actor,...(m.actorAliases||[])])];
       async function isRevokedBeforeReceipt(id:string){
@@ -197,6 +198,8 @@ export class Store{
       // A pending /reset is no longer cancelled by members' reports: reports that
       // arrive between /reset and /reset CODE belong to the week being closed.
       async function updateCounts(counts:Counts,seeded=s.seeded){
+        // A removed line that someone reads again comes back to the list.
+        custom=custom.map(x=>x.hidden&&(counts[x.id]??0)>(s.counts[x.id]??0)?{id:x.id,label:x.label,aliases:x.aliases}:x);
         await c.query('UPDATE dastak_state SET counts=$2, seeded=$3, custom_items=$4, revision=revision+1 WHERE group_id=$1',[m.group,JSON.stringify(counts),seeded,JSON.stringify(custom)]);
         return render(counts,custom);
       }
@@ -226,6 +229,23 @@ export class Store{
       else if(a.type==='replies'){
         await c.query('UPDATE dastak_state SET quiet=$2 WHERE group_id=$1',[m.group,!a.on]);
         reply=a.on?'ہر اندراج پر جواب دوبارہ آن کر دیا گیا۔':'ٹھیک ہے، اب اندراج خاموشی سے ہوگا۔ کل تعداد: /total';
+      }
+      else if(a.type==='remove_line'){
+        // Only lines that members' messages added can be removed; the fixed list stays.
+        const lines:string[]=[];let changed=false;
+        for(const name of a.names){
+          const roman=romanYaNames(name+' 1');
+          const id=resolveName(name,custom)??(roman?resolveName(roman.urdu.replace(/\s*1$/u,''),custom):undefined);
+          const item=id?custom.find(x=>x.id===id):undefined;
+          if(!id){lines.push('«'+name+'» فہرست میں نہیں ملی۔');continue;}
+          if(!item){lines.push('«'+itemLabel(id,custom)+'» مستقل فہرست کا حصہ ہے، اسے ہٹایا نہیں جا سکتا۔');continue;}
+          if(item.hidden){lines.push('«'+item.label+'» پہلے ہی ہٹائی جا چکی ہے۔');continue;}
+          const n=(s.counts as Record<string,number>)[id]??0;
+          custom=custom.map(x=>x.id===id?{...x,hidden:true}:x);changed=true;
+          lines.push('🗑️ «'+item.label+'» فہرست سے ہٹا دی گئی'+(n?' (اس ہفتے اس کی تعداد '+n.toLocaleString('en-IN')+' تھی، جو اب ٹوٹل میں نہیں دکھے گی)':'')+'۔');
+        }
+        if(changed)await c.query('UPDATE dastak_state SET custom_items=$2, revision=revision+1 WHERE group_id=$1',[m.group,JSON.stringify(custom)]);
+        reply=lines.join('\n')+(changed?'\nاگر کوئی اسے دوبارہ پڑھ کر بھیجے تو لائن واپس آ جائے گی۔':'');
       }
       else if(a.type==='weekly_show'){
         reply=s.weekly_zikr&&s.weekly_period===s.period?'📿 اس ہفتے کا ذکر: *'+s.weekly_zikr+'*\n«ذکر 3200» اسی میں شامل ہوتا ہے۔':'اس ہفتے کا ذکر ابھی مقرر نہیں ہوا۔ ایڈمن لکھیں: /zikr یا سلام'; 
