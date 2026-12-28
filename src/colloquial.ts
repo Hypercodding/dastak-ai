@@ -25,7 +25,10 @@ const rewrites:[RegExp,string][]=[
 const greetingHead=/^(?:(?:السلام علیکم|السلام و علیکم|اسلام علیکم|السلام علیکم ورحمۃ اللہ(?: وبرکاتہ)?|assalam ?o ?alaikum|assalamualaikum|asalam o alaikum|aoa|salam)(?:\s+(?:باجی|آپی|بہن|بہنو|سب کو|سب|بھائی|جان|جی|ji|sab|baji|api))*[\s،,!۔]+)/iu;
 const yesHead=/^(?:جی|ji|jee|ہاں|haan|han|اچھا|ok|okay)(?:\s+(?:باجی|آپی|baji|api))?[\s،,!۔]+/iu;
 const thanksTail=/[\s،,!۔]*(?:جزاک اللہ(?: خیر| خیرا| خیراً)?|جزاکم اللہ(?: خیرا)?|شکریہ|jazakallah(?: khair)?|thanks|thank you)[\s!۔]*$/iu;
-const bismillahHead=/^(?:بسم اللہ(?: الرحمن الرحیم)?|بسم اللّٰہ|bismillah)[\s،,!۔]+/iu;
+const bismillahHead=/^(?:(?:بسمہ?|بِسْمِ)\s*(?:اللہ|اللّٰہ|الله)(?:\s+ال?رحم[\u0670ا]*ن(?:\s+ال?رح[یي]م)?)?|bismill?ah?(?:\s*h?[iau][rl]?\s*r[ae]h?maa?n(?:\s*n?[iau][rl]?\s*rah?[ie]e?m)?)?)[\s،,!۔]+/iu;
+// What is left when only «بسم اللہ» was cut from «بسم اللہ الرحمان الرحیم 111»:
+// the phrase is the zikr being reported, so nothing is cut.
+const bismillahRest=/^(?:(?:ال)?رحم[\u0670ا]*ن|h?[iau][rl]?\s*r[ae]h?maa?n)/iu;
 const personHead=/^(?:میری|میرے|ہماری|ساڈی|meri|mere)\s+(?:امی|ابو|بیٹی|بیٹا|بہن|بھین|بھائی|ساس|نانی|دادی|خالہ|پھپھو|شوہر|میاں|بیوی|ammi|abbu|beti|beta|behan|bhai)(?:\s+جان)?\s+(?:نے|ne)\s+/iu;
 const speakerHead=/^(?:میں|اسیں|main|mein)\s+(?:(?:نے|ne)\s+)?(?:(?:آج|اج|ابھی|aaj|aj|abhi)\s+)?(?=\S)/iu;
 const todayHead=/^(?:اج|aj|صبح|شام|رات|دوپہر|subah|sham|raat)\s+(?=\S)/iu;
@@ -39,7 +42,7 @@ export function colloquialClean(text:string,custom:CustomZikr[]=[]):string{
     const before=s;
     s=s.replace(greetingHead,'').replace(yesHead,'').replace(thanksTail,'').replace(personHead,'').replace(addressHead,'').trim();
     const nb=s.replace(bismillahHead,'');
-    if(nb!==s&&mentionsCatalog(nb,custom))s=nb.trim();
+    if(nb!==s&&!bismillahRest.test(nb)&&mentionsCatalog(nb,custom))s=nb.trim();
     s=s.replace(speakerHead,'').replace(todayHead,'').replace(verbTail,'').trim();
     if(s===before)break;
   }

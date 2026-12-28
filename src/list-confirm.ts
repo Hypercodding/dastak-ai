@@ -140,6 +140,8 @@ export async function readList(text:string,extract:Extract,custom:CustomZikr[]=[
     if(!/[0-9]/u.test(digits(line))){
       const clean=line.replace(/[*_~•\-–—]/gu,' ').replace(/[\p{P}\p{S}]+/gu,' ').replace(/\s+/gu,' ').trim();
       const id=clean&&!genericWord.test(clean)?resolveName(clean,custom):undefined;
+      // «بسم اللہ الرحمن الرحیم», «الحمدللہ» with no count open or close a report: not a reading.
+      if(id&&PRAISE_IDS.has(id))continue;
       if(id&&id!=='quran'&&id!=='para'){updates.push({id,count:1});continue;}
     }
     let r:Extraction;
