@@ -6,7 +6,7 @@ import {render, zeroCounts, applyDeltas, byId, entries, knownId, mergeNewZikr, r
 import {autoDue,describeAutoSpec,type AutoSpec} from './auto-total.ts';
 import {applyVoiceCount,candidateLabel,type VoiceCandidate} from './voice.ts';
 import {deltasToContribution,oldContribution,replaceContribution,type Contribution} from './edits.ts';
-import {listQuestion,hasItems,knownUpdates,LIST_CONFIRM_MINUTES,type PendingList} from './list-confirm.ts';
+import {isTotalCopy,listQuestion,hasItems,knownUpdates,LIST_CONFIRM_MINUTES,type PendingList} from './list-confirm.ts';
 import {buildMemberReport,renderMemberReport,encryptReport,type MemberEvent,type MemberReportOptions} from './member-reports.ts';
 const {Pool}=pg;
 export type Action =
@@ -331,7 +331,7 @@ export class Store{
         }
         if(!hasItems(a.list)||!knownUpdates(a.list,custom))throw Error('Invalid delta');
         // A copy of the group's own totals would double them: refuse it outright.
-        if(a.list.updates.length>=5&&!a.list.newItems.length&&a.list.updates.every(u=>s.counts[u.id]===u.count)){
+        if(isTotalCopy(a.list,s.counts as Record<string,number>)){
           await c.query("UPDATE dastak_events SET kind='reply' WHERE group_id=$1 AND message_id=$2",[m.group,m.id]);
           reply='یہ گروپ کی موجودہ کل تعداد کی کاپی لگتی ہے، اس لیے اس سے کچھ شامل نہیں کیا گیا (ورنہ گنتی دوگنی ہو جاتی)۔ براہ کرم صرف اپنی پڑھی ہوئی تعداد لکھیں۔';
         }else{

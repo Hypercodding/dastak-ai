@@ -5,7 +5,7 @@ import type {Action,State} from './db.ts';
 import type {OpenAIExtractor} from './extraction.ts';
 import {countOnly} from './voice.ts';
 import {normalizeCountWords,resolveName,PRAISE_IDS} from './catalog.ts';
-import {isMemberList,readList,hasItems,listAnswer,applyWeekly,weeklyGeneric,nameOnly,stripSender} from './list-confirm.ts';
+import {isTotalCopy,isMemberList,readList,hasItems,listAnswer,applyWeekly,weeklyGeneric,nameOnly,stripSender} from './list-confirm.ts';
 export const clarifyText:Record<string,string>={
   default:'اندراج نہیں ہوا۔ براہ کرم ذکر یا سورۃ کا نام اور تعداد واضح لکھیں۔ مثال: درود پاک 100',
   needs_count:'اندراج نہیں ہوا: تعداد نہیں لکھی گئی۔ براہ کرم نام کے ساتھ تعداد لکھیں، مثلاً: درود پاک 100 یا آیت الکرسی 7',
@@ -51,7 +51,13 @@ export async function decideText(c:TextContext):Promise<Action|null>{
         safeLog('List read: matched='+list.updates.length+'; new='+list.newItems.length+'; skipped='+list.skipped.length+'.');
         if(!hasItems(list)){for(const l of list.skipped)debugUnread('list line',l);return list.skipped.length?{type:'reply',text:clarifyText.default}:null;}
         // A copy of the group's own totals would double them: refuse it.
-        if(list.updates.length>=5&&!list.newItems.length&&list.updates.every(u=>current.counts[u.id]===u.count))
+        for(const l of cmd.text.split(/\r?\n/u))if(l.trim()&&!/[0-9۰-۹٠-٩]/u.test(l)){
+          const id=resolveName(l.replace(/[\p{P}\p{S}]+/gu,' ').replace(/\s+/gu,' ').trim(),custom);
+          if(id&&PRAISE_IDS.has(id))debugUnread('heading line skipped',l);
+        }
+        const totalCopy=isTotalCopy(list,current.counts as Record<string,number>);
+        if(totalCopy)debugUnread('list refused as a copy of the total',cmd.text);
+        if(totalCopy)
           return {type:'reply',text:'یہ گروپ کی موجودہ کل تعداد کی کاپی لگتی ہے، اس لیے اس سے کچھ شامل نہیں کیا گیا (ورنہ گنتی دوگنی ہو جاتی)۔ براہ کرم صرف اپنی پڑھی ہوئی تعداد لکھیں۔'};
         // A member's list is added straight away; deleting or editing it later still adjusts the counts.
         for(const l of list.skipped)debugUnread('list line',l);
