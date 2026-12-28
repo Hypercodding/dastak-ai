@@ -29,6 +29,11 @@ export function isMemberList(text:string):boolean{
   if(lines.length===2&&lines.every(bare))return false;
   return true;
 }
+// A copy of the group's own total: long, and every count equals the current one. A short
+// list can match by chance (six Surahs that each stand at 1), so it is never refused.
+export function isTotalCopy(list:PendingList,counts:Record<string,number|null|undefined>):boolean{
+  return (!!list.full||list.updates.length>=20)&&list.updates.length>=5&&!list.newItems.length&&list.updates.every(u=>counts[u.id]===u.count);
+}
 export function looksLikeFullList(text:string){return isSnapshot(text);}
 // One line of the group's template: "درود پاک۔ 47,137", "1. سورۃ الفاتحہ=105",
 // "سورۃ النساء=" (blank: nothing read). Returns null when it is not that shape.

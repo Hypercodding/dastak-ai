@@ -89,7 +89,8 @@ export function digits(s:string):string {
 export function parseIntegerCount(raw:string):number{
   const grouped=digits(raw).replace(/[،٬]/gu,',');
   if(!/^\d+(?:,\d+)*$/u.test(grouped))return NaN;
-  if(grouped.includes(',')&&!/^(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})$/u.test(grouped))return NaN;
+  // "1,42000" is 1,42,000 with its last comma left out; "1,00" stays unclear.
+  if(grouped.includes(',')&&!/^(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3}|\d{1,2},\d{5})$/u.test(grouped))return NaN;
   return Number(grouped.replaceAll(',',''));
 }
 // "تلبیہ7" / "100بار": a count written against the word is still a count.
@@ -102,7 +103,20 @@ const KALIMA_NAMES=['','پہلا کلمہ','دوسرا کلمہ','تیسرا ک�
 export function kalimaNumbered(s:string):string{
   return s.split(/\r?\n/u).map(l=>l.replace(/^(\s*)([1-4۱-۴١-٤])\s*(?:kalma|kalima|kalmah|kalimah|kalme|کلمہ)\s*([0-9۰-۹٠-٩][0-9۰-۹٠-٩,]*)\s*(?:bar|baar|times?|بار|مرتبہ|دفعہ)?\s*$/iu,(_m,sp,n,c)=>sp+KALIMA_NAMES[Number(digits(n))]+' '+c)).join('\n');
 }
+// "پھلے تین کلمے 100 100 دفعہ": the first two, three or four kalimas, that many times each.
+const FIRST_N:Record<string,number>={'2':2,'3':3,'4':4,دو:2,تین:3,چار:4,do:2,two:2,teen:3,tin:3,three:3,char:4,chaar:4,four:4};
+export function firstKalimas(s:string):string{
+  const N='[0-9۰-۹٠-٩][0-9۰-۹٠-٩,]*',U='(?:بار|مرتبہ|دفعہ|bar|baar|dafa|times?)',W='(?:پہلے|پھلے|pehle|pehlay|pahle|phle|first)\\s+([234۲۳۴٢٣٤]|دو|تین|چار|do|two|teen|tin|three|chaa?r|four)\\s+(?:کلمے|کلمہ|کلمات|kalme|kalmay|kalma|kalmas|kalima|kalimas|kalimay)';
+  const after=new RegExp('^\\s*'+W+'\\s*[=:۔\\-–]*\\s*('+N+')(?:\\s*[-–,،]?\\s*\\2)?\\s*'+U+'?[\\s۔.!]*$','iu');
+  const before=new RegExp('^\\s*('+N+')(?:\\s*[-–,،]?\\s*\\1)?\\s*'+U+'?\\s+'+W+'[\\s۔.!]*$','iu');
+  return s.split(/\r?\n/u).map(l=>{
+    const a=after.exec(l),b=a?null:before.exec(l);if(!a&&!b)return l;
+    const n=FIRST_N[digits(a?a[1]:b![2]).toLowerCase()],c=a?a[2]:b![1];
+    return n?KALIMA_NAMES.slice(1,n+1).map(k=>k+' '+c).join('\n'):l;
+  }).join('\n');
+}
 export function normalizeCountWords(s:string):string{
+  s=firstKalimas(s);
   s=kalimaNumbered(s);
   s=s.replace(/([0-9۰-۹٠-٩])[٫](?=[0-9۰-۹٠-٩]{3}(?![0-9۰-۹٠-٩]))/gu,'$1');
   s=s.replace(new RegExp('(?<![\\p{L}\\d])(?:ek|aik|ik|one|ایک|اک)\\s+'+tasbeehWord+'(?![\\p{L}])','giu'),String(TASBEEH));

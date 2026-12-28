@@ -49,3 +49,19 @@ test('28 Dec 11:09: «بسم اللہ الرحمان الرحیم۔ ۱۱۱» in 
   assert.equal(await d('بسم اللہ الرحمان الرحیم'),'silent');
   assert.equal(await d('بسم اللہ سورہ رحمان 2'),'surah_055:2');
 });
+test('28 Dec 10:23 PM: a short list equal to the current totals is not a copy; first three kalimas; «1,42000»',async()=>{
+  const counts:any=zeroCounts();const six=['036','055','056','067','073','018'];for(const i of six)counts['surah_'+i]=1;
+  const text='سورہ یس\nسورہ رحمن\nسورہ واقعہ\nسورہ ملک\nسورہ مزمل\nسورہ کہف';
+  const a:any=await decideText({text,explicit:false,custom,current:{...cur(null),counts},ai});
+  assert.equal(a.type,'add');assert.equal(a.updates.length,6);
+  // The group's own full total pasted back is still refused.
+  const full:any=zeroCounts();for(let i=1;i<=30;i++)full['surah_'+String(i).padStart(3,'0')]=i+1;
+  const copy=Array.from({length:30},(_,i)=>'سورہ نمبر '+(i+1)+' = '+(i+2)).join('\n');
+  const b:any=await decideText({text:copy,explicit:false,custom,current:{...cur(null),counts:full},ai});
+  assert.equal(b.type,'reply');assert.match(b.text,/کاپی/u);
+  assert.equal(await d('پھلے تین کلمے 100 100 دفعہ'),'kalima_1:100,kalima_2:100,kalima_3:100');
+  assert.equal(await d('درود پاک 5\nپہلے چار کلمے 10'),'durood_pak:5,kalima_1:10,kalima_2:10,kalima_3:10,kalima_4:10');
+  assert.equal(await d('تیسرا کلمہ 100'),'kalima_3:100');
+  assert.equal(await d('Astagfirullah  1,42000'),'new[استغفار]:142000');
+  assert.equal(await d('درود پاک 1,00'),'ask');
+});
