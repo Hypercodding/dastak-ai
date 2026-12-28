@@ -277,7 +277,29 @@ export function structured(text:string, explicit=false,custom:CustomZikr[]=[]):E
   // A new line keeps the Roman words as its source, so it checks against what was written.
   const romanResult=roman?invocation(roman.urdu,custom):null;
   if(romanResult?.newItems)romanResult.newItems=romanResult.newItems.map(n=>({...n,sourceName:roman!.roman}));
-  return result??romanResult??invocation(text,custom)??namedDurood(text,custom)??pairedItems(text,custom);
+  return result??romanResult??invocation(text,custom)??namedDurood(text,custom)??baqarahLast(text,custom)??pairedItems(text,custom);
+}
+// "Surah Al Baqarah last Verse (10)", "سورہ بقرہ کی آخری آیات 10": the closing verses
+// (آمن الرسول) are their own reading, never the whole Surah. One line for all spellings.
+const BAQARAH_LAST='بقرہ کی آخری آیات';
+function baqarahLast(text:string,custom:CustomZikr[]):Extraction|null{
+  if(/\n/u.test(text.trim()))return null;
+  const n=digits(normalizeSpokenNumbers(text)).toLowerCase();
+  const isBaqarah=/(?:baqa?ra?h?|bakar?a?h?|بقرہ|بقرۃ|البقرۃ|البقرہ|البقرة)/u.test(n);
+  const isLast=/(?:last|akhri|aakhri|aakhiri|akhiri|آخری|اخری|آمن الرسول|amana?r ?rasool|amanar rasul)/u.test(n);
+  if(!isBaqarah||!isLast)return null;
+  const counts=(n.replace(/(?:last|akhri|آخری)\s*(?:2|٢|۲|two|دو)\s*(?:verses?|ayat|ayaat|آیات|آیتیں|آیتوں)/gu,'').match(/[0-9]+/gu)||[]);
+  if(counts.length>1)return null;
+  const count=counts.length?Number(counts[0]):1;
+  if(!safe(count))return null;
+  const id=resolveName(BAQARAH_LAST,custom);
+  if(id)return {intent:'add',updates:[{id,count}]};
+  // The source is the Surah word as the member wrote it, so the saved line checks against their text.
+  // (The Surah's own name would resolve to the whole Surah, so the «last verses» words are the source.)
+  const source=(/(?:last|akhri|aakhri|aakhiri|akhiri)(?:\s+(?:2|two))?\s*(?:verses?|ayat|ayaat|ayah)?|آخری\s*(?:دو\s*)?(?:آیات|آیتیں|آیتوں|آیت)?|اخری\s*(?:آیات|آیتیں)?|آمن الرسول/iu.exec(text)?.[0]??'').trim();
+  if(!source)return null;
+  const item={label:BAQARAH_LAST,sourceName:source,count};
+  return {intent:'add',updates:[],newItems:[item]};
 }
 // "درود ابراہیم 200", "درود ابراہیمی 200": a named durood with one count. A known
 // one maps to its line; an unlisted one becomes a new line under the words as written.
@@ -454,7 +476,7 @@ export class OpenAIExtractor {
     throw Error('OpenAI request failed');
   }
   async extract(text:string,explicit=false,custom:CustomZikr[]=[]):Promise<Extraction>{
-    text=stripListNumbers(splitGluedCount(normalizeCountWords(text)));
+    text=stripListNumbers(splitGluedCount(normalizeCountWords(text.replace(/_/gu,' '))));
     if(!text.trim())return ignored;
     if(isSnapshot(text))return explicit?{intent:'clarify',updates:[],reason:'snapshot'}:{intent:'ignore',updates:[],reason:'snapshot'};
     {

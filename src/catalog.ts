@@ -47,7 +47,7 @@ const latin = [
 'fatiha','baqarah','aal imran','nisa','maidah','anam','araf','anfal','tawbah','yunus','hud','yusuf','rad','ibrahim','hijr','nahl','isra','kahf','maryam','taha','anbiya','hajj','muminun','nur','furqan','shuara','naml','qasas','ankabut','rum','luqman','sajdah','ahzab','saba','fatir','yaseen','saffat','sad','zumar','ghafir','fussilat','shura','zukhruf','dukhan','jathiyah','ahqaf','muhammad','fath','hujurat','qaf','dhariyat','tur','najm','qamar','rahman','waqiah','hadid','mujadilah','hashr','mumtahanah','saff','jumuah','munafiqun','taghabun','talaq','tahrim','mulk','qalam','haqqah','maarij','nuh','jinn','muzzammil','muddaththir','qiyamah','insan','mursalat','naba','naziat','abasa','takwir','infitar','mutaffifin','inshiqaq','buruj','tariq','ala','ghashiyah','fajr','balad','shams','layl','duha','inshirah','tin','alaq','qadr','bayyinah','zalzalah','adiyat','qariah','takathur','asr','humazah','fil','quraysh','maun','kawthar','kafirun','nasr','lahab','ikhlas','falaq','nas'
 ];
 const extras:Record<number,string[]> = {
-  1:['fatihah','fateha','fatehah','فاتحہ'],
+  1:['fatihah','fateha','fatehah','فاتحہ','فاتح','fatiha','fatha','fateh','fatih'],
   6:['inam','inaam','anaam','an am','al anam','al inaam','an’aam','an’am','انعام'],
   2:['baqara','baqra','baqrah','bakara','bakarah','bakra','bakrah','بقرہ','بقرۃ','بکرا','بکرہ'],
   17:['بنی اسرائیل','الاسراء','isra','bani israel'],
@@ -59,7 +59,7 @@ const extras:Record<number,string[]> = {
   73:['مزمل','muzammil','muzzamil','muzamil'],
   102:['تکاثر','takasur','takathur','takasoor'],
   106:['قریش','quraish','quresh','qureish'],
-  108:['کوثر','kausar','kosar','kauser','kousar','kawsar','kauthar'],
+  108:['کوثر','kausar','kosar','kauser','kousar','kawsar','kauthar','kusar','kosr','kausr','kawthar','koser'],
   40:['المؤمن','المومن','غافر','مومن'],
   41:['فصلت','حم السجدہ','حم سجدہ'],
   55:['الرحمن','رحمان','رحمن','rehman'],
