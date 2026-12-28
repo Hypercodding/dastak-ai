@@ -277,7 +277,21 @@ export function structured(text:string, explicit=false,custom:CustomZikr[]=[]):E
   // A new line keeps the Roman words as its source, so it checks against what was written.
   const romanResult=roman?invocation(roman.urdu,custom):null;
   if(romanResult?.newItems)romanResult.newItems=romanResult.newItems.map(n=>({...n,sourceName:roman!.roman}));
-  return result??romanResult??invocation(text,custom)??namedDurood(text,custom)??baqarahLast(text,custom)??pairedItems(text,custom);
+  return result??romanResult??invocation(text,custom)??namedDurood(text,custom)??baqarahLast(text,custom)??namesOnly(text,custom)??pairedItems(text,custom);
+}
+// "سورہ یونس سورہ ھود ۔سورہ یوسف سورہ الرعد", "سورہ ابراھیم۔ سورہ الحجر": Surahs named
+// one after another with no counts are one reading each. Every piece must be a known name.
+function namesOnly(text:string,custom:CustomZikr[]):Extraction|null{
+  if(/[0-9?؟]/u.test(digits(text))||/\n/u.test(text.trim()))return null;
+  const parts=text.split(/[۔.,،؛;]+|\s+(?=(?:سورہ|سورۃ|سورة|سورت|surah|surat|sura)\s)/iu).map(p=>p.replace(/^[\s\p{P}\p{S}]+|[\s\p{P}\p{S}]+$/gu,'')).filter(Boolean);
+  if(parts.length<2||!parts.some(p=>/^(?:سور[ہۃةت]|surah?t?)\s/iu.test(p)))return null;
+  const merged=new Map<string,number>();
+  for(const p of parts){
+    const id=resolveName(p,custom);
+    if(!id||id==='quran'||id==='para')return null;
+    if(!PRAISE_IDS.has(id))merged.set(id,(merged.get(id)||0)+1);
+  }
+  return merged.size?{intent:'add',updates:[...merged].map(([id,count])=>({id,count}))}:null;
 }
 // "Surah Al Baqarah last Verse (10)", "سورہ بقرہ کی آخری آیات 10": the closing verses
 // (آمن الرسول) are their own reading, never the whole Surah. One line for all spellings.
