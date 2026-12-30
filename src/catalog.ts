@@ -117,7 +117,37 @@ export function firstKalimas(s:string):string{
 }
 // The group's template writes Surah 17 as «بنی اسرئیل1 (الاسراء)»: that 1 is not a count.
 export function cleanTemplateNames(s:string):string{return s.replace(/اسرا?ئیل\s*1\s*\(\s*الاسراء?\s*\)/gu,'اسرائیل');}
+// "سوہ المنفقون": a mistyped «سورہ», or a Surah name one letter off. The line is corrected
+// only when exactly one Surah fits; two possible Surahs are left for the bot to ask about.
+const SURAH_TYPO='سوہ|سروہ|سورھ|سورا|سوراہ|سورۂ|سورہء|سوورہ|سوره|سورہہ|صورہ|صورۃ|سوۃ|سورو|سوری|suarh|surh|suraah|soorah|soora|surrah|suraha|sorh|surha|sirah|surat ul|surah al';
+const surahLine=new RegExp('^(\\s*(?:[0-9۰-۹٠-٩]{1,3}\\s*[.)\\-–]\\s*)?)(سورہ|سورۃ|سورة|سورت|surah|surat|sura|'+SURAH_TYPO+')\\s+([^0-9۰-۹٠-٩=:\\n]+?)(\\s*[=۔:.\\-–]*\\s*(?:[0-9۰-۹٠-٩][0-9۰-۹٠-٩,]*)?\\s*(?:بار|مرتبہ|دفعہ|times?|bar|baar|dafa)?[\\s۔.!]*)$','iu');
+const surahKeys=()=>entries.filter(e=>e.id.startsWith('surah_')).flatMap(e=>e.aliases.map(a=>({id:e.id,key:normalize(a).replace(/^(?:surah|سورہ)/u,'').replace(/^(?:ال|al)/u,'')})));
+let surahKeyCache:{id:string;key:string}[]|null=null;
+function oneLetterOff(a:string,b:string):boolean{
+  if(a===b)return true;
+  if(Math.abs(a.length-b.length)>1)return false;
+  let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;
+  if(a.length===b.length)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+  return a.length>b.length?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1);
+}
+export function closeSurah(name:string):string|undefined{
+  const full=normalize(name),key=full.replace(/^(?:ال|al)/u,'');
+  if(key.length<5)return undefined;
+  // Compared with and without «ال», so «انساء» fits both النساء and الانسان and is asked about.
+  const ids=new Set((surahKeyCache??=surahKeys()).filter(k=>k.key.length>=4&&((k.key[0]===key[0]&&oneLetterOff(key,k.key))||oneLetterOff(full,'ال'+k.key))).map(k=>k.id));
+  return ids.size===1?[...ids][0]:undefined;
+}
+export function fixSurahTypos(s:string):string{
+  return s.split(/\r?\n/u).map(l=>{
+    const m=surahLine.exec(l);if(!m)return l;
+    const [,lead,word,name,tail]=m;
+    if(resolveName('سورہ '+name))return /^(?:سورہ|سورۃ|سورة|سورت|surah|surat|sura)$/iu.test(word)?l:lead+'سورہ '+name+tail;
+    const id=closeSurah(name);
+    return id?lead+'سورہ '+byId.get(id)!.prefix.replace(/^\s*\d+\.\s*سور[ہۃ]\s*/u,'').replace(/\d|\(.*?\)|[=۔]/gu,'').trim()+tail:l;
+  }).join('\n');
+}
 export function normalizeCountWords(s:string):string{
+  s=fixSurahTypos(s);
   s=firstKalimas(cleanTemplateNames(s));
   s=kalimaNumbered(s);
   s=s.replace(/([0-9۰-۹٠-٩])[٫](?=[0-9۰-۹٠-٩]{3}(?![0-9۰-۹٠-٩]))/gu,'$1');
