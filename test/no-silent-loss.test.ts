@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {OpenAIExtractor} from '../src/extraction.ts';
 import {decideText} from '../src/text-decision.ts';
-import {zeroCounts,entries} from '../src/catalog.ts';
+import {zeroCounts,entries,closeSurah,resolveName,mergeNewZikr} from '../src/catalog.ts';
 const ai=new OpenAIExtractor('fake');(ai as any).call=async()=>{throw Error('AI_CALLED');};
 const current={group_id:'g',period:1,seeded:true,counts:zeroCounts(),custom_items:[],weekly_zikr:null,weekly_period:1} as any;
 const send=async(text:string)=>await decideText({text,explicit:false,custom:[],current,ai}) as any;
@@ -33,4 +33,28 @@ test('A list line naming an unknown Surah is mentioned back; blank template line
   assert.equal(a.type,'add');assert.match(a.note,/نامعلوم/u);
   const b=await send('سورہ یس=\nسورہ ملک=3\nتلبیہ۔\nدرود پاک۔ 100');
   assert.deepEqual(b.updates.map((u:any)=>u.id+':'+u.count).sort(),['durood_pak:100','surah_067:3']);
+});
+test('v1.1.40: «سوہ المنفقون» and one-letter Surah typos are read; a typo never becomes a different Surah by guess',async()=>{
+  const one=async(t:string)=>((await send(t))?.updates||[]).map((u:any)=>u.id+':'+u.count).join();
+  assert.equal(await one('سوہ المنفقون'),'surah_063:1');assert.equal(await one('سورہ المنفقون 3'),'surah_063:3');
+  assert.equal(await one('سوہ یس\nسروہ ملک\nدرود پاک 5'),'surah_036:1,surah_067:1,durood_pak:5');
+  assert.equal(await send('صورت حال'),null);
+  assert.equal((await send('سورہ انساء')).type,'reply','fits two Surahs: asked, not guessed');
+  const wrong:string[]=[];
+  for(const s of surahs){const name=s.name.replace(/^سور[ہۃ]\s*/u,'').replace(/\d|\(.*?\)/gu,'').trim();
+    for(let i=0;i<name.length;i++)for(const v of [name.slice(0,i)+name.slice(i+1),name.slice(0,i)+name[i]+name.slice(i)]){const r=resolveName('سورہ '+v)?undefined:closeSurah(v);if(r&&r!==s.id)wrong.push(name+' → '+v+' = '+r);}}
+  assert.deepEqual(wrong,[]);
+});
+test('31 Dec 9:30 AM: the three forwards that were refused, and a Surah with its second name counts once',async()=>{
+  const H='إِنَّ رَبِّي عَلَىٰ كُلِّ شَيْءٍ حَفِيظٌ',Q='إِنَّ رَبِّي عَلَى كُلِّ شَيْءٍ قَدِيرٌ';
+  const custom=mergeNewZikr([],[{label:H,sourceName:H,count:1},{label:Q,sourceName:Q,count:1}]).custom;
+  const id=(l:string)=>custom.find(c=>c.label===l)!.id;
+  const go=async(text:string)=>(await decideText({text,explicit:false,custom,current:{...current,custom_items:custom},ai}) as any);
+  const both=(n:number)=>[{id:id(Q),count:n},{id:id(H),count:n}];
+  assert.deepEqual((await go('ان ربّی علی کل شئٍ قدیر۔ ۱۱\nان ربّی علی کل شئٍ حفیظ۔۱۱')).updates,both(11));
+  assert.deepEqual((await go('ان ربّی علی کل شئٍ قدیر۔ ۳۰\nان ربّی علی کل شئٍ حفیظ۔۳۰')).updates,both(30));
+  assert.deepEqual((await go('سورہ اسرائیل۔ سورہ کہف')).updates,[{id:'surah_017',count:1},{id:'surah_018',count:1}]);
+  assert.deepEqual((await go('اسما الحسنی 2')).updates,[{id:'asma',count:2}]);
+  assert.deepEqual((await go('یا حفیظ 10')).updates,[{id:'ya_hafiz',count:10}],'«یا حفیظ» stays its own line');
+  for(const [t,s] of [['سورہ فصلت (حم سجدہ) 11','surah_041'],['سورۃ المؤمن (غافر) 11','surah_040'],['سورۃ الدہر (الانسان) 11','surah_076']])assert.deepEqual((await go(t)).updates,[{id:s,count:11}],t);
 });

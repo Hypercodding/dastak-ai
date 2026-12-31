@@ -4,7 +4,7 @@ import type {Delta,NewZikr,CustomZikr} from './catalog.ts';
 import type {Action,State} from './db.ts';
 import type {OpenAIExtractor} from './extraction.ts';
 import {countOnly} from './voice.ts';
-import {normalizeCountWords,resolveName,PRAISE_IDS} from './catalog.ts';
+import {fixSurahTypos,normalizeCountWords,resolveName,PRAISE_IDS} from './catalog.ts';
 import {isTotalCopy,isMemberList,readList,hasItems,listAnswer,applyWeekly,weeklyGeneric,nameOnly,stripSender} from './list-confirm.ts';
 export const clarifyText:Record<string,string>={
   default:'اندراج نہیں ہوا۔ براہ کرم ذکر یا سورۃ کا نام اور تعداد واضح لکھیں۔ مثال: درود پاک 100',
@@ -16,7 +16,7 @@ export const clarifyText:Record<string,string>={
 export type TextContext={text:string;explicit:boolean;custom:CustomZikr[];current:State;ai:Pick<OpenAIExtractor,'extract'>;quotedId?:string;
   log?:(line:string)=>void;debug?:(kind:string,text:string)=>void;errorKind?:(e:unknown)=>string};
 export async function decideText(c:TextContext):Promise<Action|null>{
-  const cmd={text:c.text,explicit:c.explicit},custom=c.custom,current=c.current,ai=c.ai;
+  const cmd={text:fixSurahTypos(c.text),explicit:c.explicit},custom=c.custom,current=c.current,ai=c.ai;
   const safeLog=c.log??(()=>{}),debugUnread=c.debug??(()=>{}),safeError=c.errorKind??(()=>'');
     // «ہاں» / «نہیں» answers the member's own waiting list (if any).
     const answer=cmd.explicit?null:listAnswer(cmd.text);

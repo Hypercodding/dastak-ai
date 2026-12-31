@@ -9,7 +9,7 @@ export const MAX_CUSTOM_ZIKR=100;
 type Entry = { id: string; prefix: string; sample: Count; grouped: boolean; aliases: string[] };
 const rawAzkar = [
 ['bismillah','بسم اللہ الرحمن الرحیم=','911','بسم اللہ|بسم اللہ الرحمن الرحیم|بسم اللہ الرحمان الرحیم|بسم اللہ الرحمن|بسم اللہ الرحمان|بسم اللہ شریف|بسمہ اللہ الرحمن الرحیم|بسمہ اللہ الرحمان الرحیم|تسمیہ|تسمیہ شریف|bismillah|bismilla|bismillah sharif|bismillah shareef|bismillah hir rahman nir raheem|bismillah hir rahman nir rahim|bismillah hir rehman nir raheem|bismillah hir rehman nir rahim|bismillah ir rahman ir rahim|bismillah ir rahman ir raheem|bismillah ar rahman ar rahim|bismillah ar rahman ar raheem|bismillah al rahman al rahim|bismillah ir rahman nir rahim|bismillah ir rahman nir raheem'],
-['asma','اسماء الحسنی=','13','اسماء حسنی|اسمائے حسنی|asma ul husna'],
+['asma','اسماء الحسنی=','13','اسماء حسنی|اسمائے حسنی|اسما الحسنی|اسما حسنی|اسمائ الحسنی|اسماء الحسنا|اسماے حسنی|asma ul husna|asma al husna|asma e husna|asmaul husna'],
 ['allah','اللہ=','1299','allah'],
 ['ya_rabbi','یا ربّی=','1299','یا ربی|ya rabbi'],
 ['subhanallah','سبحان اللہ=','411','subhanallah|subhan allah'],
@@ -51,7 +51,7 @@ const extras:Record<number,string[]> = {
   1:['fatihah','fateha','fatehah','فاتحہ','فاتح','fatiha','fatha','fateh','fatih'],
   6:['inam','inaam','anaam','an am','al anam','al inaam','an’aam','an’am','انعام'],
   2:['baqara','baqra','baqrah','bakara','bakarah','bakra','bakrah','بقرہ','بقرۃ','بکرا','بکرہ'],
-  17:['بنی اسرائیل','الاسراء','isra','bani israel'],
+  17:['بنی اسرائیل','الاسراء','isra','bani israel','اسرائیل','بنی اسرائل','اسرائل','بنو اسرائیل','بنی اسراییل','بنی اسراءیل','اسراییل','اسراءیل','بنی اسرایل','اسرایل','israel','israeel','israil','bani israil','bani israeel','al isra','israa'],
   23:['المومنون','مومنون','مؤمنون','mominun'],
   36:['یس','یاسین','یٰس','یسین','یس شریف','یسین شریف','یاسین شریف','yasin','ya seen','yaseen shareef','yaseen sharif','yasin shareef','yasin sharif'],
   18:['کہف','kahaf'],
@@ -116,8 +116,40 @@ export function firstKalimas(s:string):string{
   }).join('\n');
 }
 // The group's template writes Surah 17 as «بنی اسرئیل1 (الاسراء)»: that 1 is not a count.
-export function cleanTemplateNames(s:string):string{return s.replace(/اسرا?ئیل\s*1\s*\(\s*الاسراء?\s*\)/gu,'اسرائیل');}
+export function cleanTemplateNames(s:string):string{return s.replace(/اسرا?ئیل\s*1?\s*\(\s*الاسراء?\s*\)/gu,'اسرائیل')
+  // The second name in brackets is the same Surah, not another reading.
+  .replace(/(فصلت|المؤمن|المومن|مومن|الدہر|دہر|الدھر)\s*\(\s*(?:حم\s*(?:ال)?سجد[ہۃةه]|(?:ال)?غافر|(?:ال)?انسان)\s*\)/gu,'$1');}
+// "سوہ المنفقون": a mistyped «سورہ», or a Surah name one letter off. The line is corrected
+// only when exactly one Surah fits; two possible Surahs are left for the bot to ask about.
+const SURAH_TYPO='سوہ|سروہ|سورھ|سورا|سوراہ|سورۂ|سورہء|سوورہ|سوره|سورہہ|صورہ|صورۃ|سوۃ|سورو|سوری|suarh|surh|suraah|soorah|soora|surrah|suraha|sorh|surha|sirah|surat ul|surah al';
+const surahLine=new RegExp('^(\\s*(?:[0-9۰-۹٠-٩]{1,3}\\s*[.)\\-–]\\s*)?)(سورہ|سورۃ|سورة|سورت|surah|surat|sura|'+SURAH_TYPO+')\\s+([^0-9۰-۹٠-٩=:\\n]+?)(\\s*[=۔:.\\-–]*\\s*(?:[0-9۰-۹٠-٩][0-9۰-۹٠-٩,]*)?\\s*(?:بار|مرتبہ|دفعہ|times?|bar|baar|dafa)?[\\s۔.!]*)$','iu');
+const surahKeys=()=>entries.filter(e=>e.id.startsWith('surah_')).flatMap(e=>e.aliases.map(a=>({id:e.id,key:normalize(a).replace(/^(?:surah|سورہ)/u,'').replace(/^(?:ال|al)/u,'')})));
+let surahKeyCache:{id:string;key:string}[]|null=null;
+function oneLetterOff(a:string,b:string):boolean{
+  if(a===b)return true;
+  if(Math.abs(a.length-b.length)>1)return false;
+  let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;
+  if(a.length===b.length)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+  return a.length>b.length?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1);
+}
+export function closeSurah(name:string):string|undefined{
+  const full=normalize(name),key=full.replace(/^(?:ال|al)/u,'');
+  if(key.length<5)return undefined;
+  // Compared with and without «ال», so «انساء» fits both النساء and الانسان and is asked about.
+  const ids=new Set((surahKeyCache??=surahKeys()).filter(k=>k.key.length>=4&&((k.key[0]===key[0]&&oneLetterOff(key,k.key))||oneLetterOff(full,'ال'+k.key))).map(k=>k.id));
+  return ids.size===1?[...ids][0]:undefined;
+}
+export function fixSurahTypos(s:string):string{
+  return s.split(/\r?\n/u).map(l=>{
+    const m=surahLine.exec(l);if(!m)return l;
+    const [,lead,word,name,tail]=m;
+    if(resolveName('سورہ '+name))return /^(?:سورہ|سورۃ|سورة|سورت|surah|surat|sura)$/iu.test(word)?l:lead+'سورہ '+name+tail;
+    const id=closeSurah(name);
+    return id?lead+'سورہ '+byId.get(id)!.prefix.replace(/^\s*\d+\.\s*سور[ہۃ]\s*/u,'').replace(/\d|\(.*?\)|[=۔]/gu,'').trim()+tail:l;
+  }).join('\n');
+}
 export function normalizeCountWords(s:string):string{
+  s=fixSurahTypos(s);
   s=firstKalimas(cleanTemplateNames(s));
   s=kalimaNumbered(s);
   s=s.replace(/([0-9۰-۹٠-٩])[٫](?=[0-9۰-۹٠-٩]{3}(?![0-9۰-۹٠-٩]))/gu,'$1');
@@ -161,10 +193,11 @@ export function normalize(s:string):string {
 // alias matching. These remain dynamic items, not changes to the fixed list.
 export const HAFIZ_VERSE='إِنَّ رَبِّي عَلَىٰ كُلِّ شَيْءٍ حَفِيظٌ';
 export const QADIR_PHRASE='إِنَّ رَبِّي عَلَى كُلِّ شَيْءٍ قَدِيرٌ';
-const stems=['ان ربی علی کل شیء','ان ربی علی کل شئی','ان ربی علی کل شی','ان ربی علی کل شے','انا ربی علی کل شئی','ان ربی اللہ کل شئی'];
+// «شئ», «شیء», «شئی», «شے»… and «ان/انا», «کل/کلی»: every common way of writing the verse.
+const stems=[...['ان','انا','اننا'].flatMap(i=>['علی','علا'].flatMap(a=>['کل','کلی','کلے'].flatMap(k=>['شیء','شئی','شی','شے','شئ','شیئ','شئے','شیئی','شییء','شیئن','شئن','شیءن'].map(sh=>i+' ربی '+a+' '+k+' '+sh)))),'ان ربی اللہ کل شئی'];
 export const PROTECTED_ZIKR=[
-  {label:HAFIZ_VERSE,aliases:[...stems.flatMap(p=>['حفیظ','حفیز'].map(end=>p+' '+end)),'inna rabbi ala kulli shayin hafeez','inna rabbi ala kulli shai in hafiz','inna rabbi ala kul shay hafiz']},
-  {label:QADIR_PHRASE,aliases:[...stems.flatMap(p=>['قدیر'].map(end=>p+' '+end)),'inna rabbi ala kulli shayin qadeer','inna rabbi ala kulli shayin qadir','inna rabbi ala kulli shai in qadir','inna rabbi ala kul shay qadeer']},
+  {label:HAFIZ_VERSE,aliases:[...stems.flatMap(p=>['حفیظ','حفیز','حفیض','حفیظن','حافظ'].map(end=>p+' '+end)),'inna rabbi ala kulli shayin hafeez','inna rabbi ala kulli shai in hafiz','inna rabbi ala kul shay hafiz']},
+  {label:QADIR_PHRASE,aliases:[...stems.flatMap(p=>['قدیر','قدیرن','قادر'].map(end=>p+' '+end)),'inna rabbi ala kulli shayin qadeer','inna rabbi ala kulli shayin qadir','inna rabbi ala kulli shai in qadir','inna rabbi ala kul shay qadeer']},
   {label:'یا محیی',aliases:['یا محی','یا محیو','یا محیی','یا محیّی','یا محییُ','یامحیی','یامحی','یا محیّو','یا مہیو','یا مہی','یا موحیو','یا محیہ','یا محیے','یا مہییو','یا محیئو','ya muhyi','ya muhayyu','ya muhiy','ya muhyii','ya muhayy','ya muhayyi','ya mohi','ya mohy','ya mohayyu','ya muhyee','ya muhayu','ya muhi','ya muhiyu']},
   {label:'یا حی',aliases:['یا حی','یا حیو','ya hayy','ya hayyu','ya hay','ya hai']},
   {label:'یا سلام',aliases:['یا سلام','یاسلام','یا سلامُ','ya salam','ya salaam','ya salamu']},
